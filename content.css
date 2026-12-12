@@ -1,0 +1,187 @@
+.yt-tts-player-btn {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  vertical-align: top;
+  width: 48px;
+  height: 100%;
+  padding: 0;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.yt-tts-player-btn:hover {
+  opacity: 1;
+}
+
+.yt-tts-player-btn svg {
+  pointer-events: none;
+}
+
+.yt-tts-player-btn .yt-tts-dot {
+  position: absolute;
+  bottom: 9px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  pointer-events: none;
+}
+
+.yt-tts-player-btn.yt-tts-active {
+  color: #ff4e5b;
+  opacity: 1;
+}
+
+.yt-tts-player-btn.yt-tts-active .yt-tts-dot {
+  background: #ff4e5b;
+  box-shadow: 0 0 6px #ff4e5b;
+}
+
+.yt-tts-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 68px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(82%, 760px);
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(15, 15, 18, var(--yt-tts-bg-alpha, 0.78));
+  backdrop-filter: blur(var(--yt-tts-blur, 8px));
+  -webkit-backdrop-filter: blur(var(--yt-tts-blur, 8px));
+  border: 1px solid rgba(255, 255, 255, var(--yt-tts-border-alpha, 0.14));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, calc(var(--yt-tts-bg-alpha, 0.78) * 0.55));
+  color: #ffffff;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.yt-tts-overlay.yt-tts-transparent-bg {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ytp-fullscreen .yt-tts-overlay {
+  bottom: 88px;
+  max-width: min(80%, 960px);
+  padding: 10px 18px;
+}
+
+.yt-tts-overlay-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  opacity: var(--yt-tts-text-alpha, 1);
+}
+
+.yt-tts-overlay-badge {
+  font-family: "YouTube Sans", "Roboto", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #ff8a93;
+  background: rgba(255, 78, 91, 0.18);
+  border: 1px solid rgba(255, 78, 91, 0.38);
+  border-radius: 999px;
+  padding: 1px 8px;
+  line-height: 1.5;
+}
+
+.yt-tts-overlay-text {
+  font-family: "YouTube Sans", "Roboto", Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: #f8fafc;
+  opacity: var(--yt-tts-text-alpha, 1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.yt-tts-overlay-original {
+  font-family: "YouTube Sans", "Roboto", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.32;
+  color: rgba(226, 232, 240, 0.85);
+  opacity: var(--yt-tts-text-alpha, 1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.yt-tts-overlay.yt-tts-transparent-bg .yt-tts-overlay-text,
+.yt-tts-overlay.yt-tts-transparent-bg .yt-tts-overlay-original {
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.95),
+    0 0 2px rgba(0, 0, 0, 0.95),
+    1px 1px 0 rgba(0, 0, 0, 0.9),
+    -1px -1px 0 rgba(0, 0, 0, 0.9);
+}
+
+.yt-tts-overlay.yt-tts-size-sm .yt-tts-overlay-text {
+  font-size: 13.5px;
+}
+
+.yt-tts-overlay.yt-tts-size-sm .yt-tts-overlay-original {
+  font-size: 11.5px;
+}
+
+.yt-tts-overlay.yt-tts-size-md .yt-tts-overlay-text {
+  font-size: 16px;
+}
+
+.yt-tts-overlay.yt-tts-size-md .yt-tts-overlay-original {
+  font-size: 13px;
+}
+
+.yt-tts-overlay.yt-tts-size-lg .yt-tts-overlay-text {
+  font-size: 19px;
+}
+
+.yt-tts-overlay.yt-tts-size-lg .yt-tts-overlay-original {
+  font-size: 15px;
+}
+
+.ytp-fullscreen .yt-tts-overlay.yt-tts-size-sm .yt-tts-overlay-text {
+  font-size: 17px;
+}
+
+.ytp-fullscreen .yt-tts-overlay.yt-tts-size-md .yt-tts-overlay-text {
+  font-size: 20px;
+}
+
+.ytp-fullscreen .yt-tts-overlay.yt-tts-size-lg .yt-tts-overlay-text {
+  font-size: 24px;
+}
+
+.yt-tts-unlock-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #ff4e5b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.yt-tts-unlock-btn:hover {
+  background: #ff3545;
+  transform: scale(1.03);
+}

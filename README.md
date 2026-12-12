@@ -1,0 +1,132 @@
+<div align="center">
+
+<img src="docs/banner.jpg" alt="YouTube Voz Traductor Banner" width="100%" />
+
+<br /><br />
+
+<img src="icons/icon128.png" alt="YouTube Voz Traductor Icon" width="88" />
+
+# YouTube Voz Traductor
+
+**Mira cualquier video de YouTube en cualquier idioma como si estuviera doblado al tuyo.**  
+Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteligente sincronizada**, **atenuación de audio**, **subtítulos bilingües** y **transparencia en tiempo real**.
+
+<br />
+
+![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
+![Version](https://img.shields.io/badge/Versi%C3%B3n-1.1.0-FF4E5B?style=for-the-badge)
+![Target Languages](https://img.shields.io/badge/36%20Idiomas-Doblaje%20y%20Traducci%C3%B3n-A855F7?style=for-the-badge)
+![UI Languages](https://img.shields.io/badge/10%20Idiomas-Interfaz%20%2B%20Auto-38BDF8?style=for-the-badge)
+![No API Key](https://img.shields.io/badge/Sin%20API%20Keys-100%25%20Gratis-22C55E?style=for-the-badge)
+![License](https://img.shields.io/badge/Licencia-MIT-F59E0B?style=for-the-badge)
+
+</div>
+
+---
+
+## Vista previa en acción
+
+<table>
+  <tr>
+    <td width="68%" valign="top">
+      <img src="docs/youtube-live-preview.png" alt="Subtítulos bilingües y botón en el reproductor de YouTube" width="100%" />
+      <p align="center"><sub><b>Reproductor de YouTube:</b> botón nativo iluminado junto a <code>CC</code>, indicador en vivo de velocidad (<code>AUTO 1.04x · DE → ES</code>) y subtítulo bilingüe.</sub></p>
+    </td>
+    <td width="32%" valign="top">
+      <img src="docs/popup-preview.png" alt="Panel de configuración de YouTube Voz Traductor" width="100%" />
+      <p align="center"><sub><b>Panel de control:</b> idiomas, voz, límites de velocidad y opacidad en vivo.</sub></p>
+    </td>
+  </tr>
+</table>
+
+### Niveles de transparencia en tiempo real
+
+Ajusta el fondo de `0%` a `100%` (con accesos rápidos **`0%`**, **`35%`**, **`75%`**, **`100%`**) y la opacidad del texto sin recargar el video:
+
+<p align="center">
+  <img src="docs/transparency-modes.png" alt="Comparativa de transparencia: 0%, 35% y 85%" width="100%" />
+</p>
+
+---
+
+## ¿Qué hace que sea diferente?
+
+- **Velocidad automática con límites humanos (`1.00x` – `1.45x` por defecto)**  
+  Se acabaron las extensiones que leen como ardilla cuando un subtítulo pasa rápido o en cámara lenta cuando una frase se queda 8 segundos en pantalla. Configura tus propios topes mínimo (`0.85x–1.25x`) y máximo (`1.10x–1.80x`) o cambia a **Velocidad Manual** (`0.75x–1.80x`) con un clic.
+- **36 idiomas de destino + 10 idiomas de interfaz**  
+  Detecta el idioma original automáticamente y traduce hacia Español, English, Português, Français, Deutsch, Italiano, 日本語, 한국어, 中文, Русский, العربية, हिन्दी y 24 idiomas más. La interfaz también cambia al vuelo entre 10 idiomas (+ modo `Auto`).
+- **Subtítulos bilingües y personalizables**  
+  Activa **Mostrar texto original** para aprender idiomas mientras ves videos, elige tamaño (`Pequeño`, `Mediano`, `Grande`) y controla opacidad de fondo y texto al instante.
+- **Atenuación inteligente del audio (Audio Ducking)**  
+  Baja suavemente el volumen del video original cuando la voz habla y lo restaura automáticamente al terminar cada frase.
+- **Cero cuentas y cero claves API**  
+  Funciona directo en tu navegador aprovechando las pistas de YouTube y la síntesis de voz nativa de Chrome/Windows (`speechSynthesis`), eligiendo automáticamente la mejor voz natural disponible y permitiéndote probarla antes de reproducir.
+
+---
+
+## Cómo funciona por dentro
+
+```mermaid
+flowchart LR
+    A["YouTube Player & Red (/api/timedtext)"] --> B["page-bridge.js (MAIN)"]
+    B --> C["subtitle-engine.js\nParser JSON3/XML + Unión de frases"]
+    C --> D["background.js\nTraducción por lotes + Caché LRU"]
+    D --> E["AdaptiveSpeedController\nRitmo sincronizado + Límites min/max"]
+    E --> F["SpeechEngine + AudioDuckingManager\nVoz en tiempo real + Overlay transparente"]
+```
+
+1. **Captura en 3 niveles**: Lee las pistas oficiales/automáticas de YouTube, intercepta `/api/timedtext` con su token activo y, si hace falta, usa un observador del DOM en vivo como respaldo.
+2. **Pre-traducción anticipada**: Traduce los próximos subtítulos en lotes antes de que aparezcan y los guarda en caché LRU en memoria para evitar pausas.
+3. **Sincronización continua**: Calibra la velocidad real de la voz elegida y adapta el ritmo respetando la velocidad del reproductor (`1x`, `1.5x`, `2x`) y tus límites configurados.
+
+---
+
+## Instalación rápida (30 segundos)
+
+1. Descarga o clona este repositorio:
+   ```bash
+   git clone https://github.com/Memorysinc/youtube-voz-traductor.git
+   ```
+2. Abre Chrome y entra en **`chrome://extensions`**.
+3. Activa el interruptor **Modo de desarrollador** (arriba a la derecha).
+4. Haz clic en **Cargar descomprimida** (`Load unpacked`) y selecciona la carpeta del proyecto.
+5. Abre cualquier video de YouTube y pulsa el icono de **altavoz** junto a `CC` en el reproductor (o abre el popup de la extensión).
+
+---
+
+## Idiomas soportados
+
+<details>
+<summary><b>Ver los 36 idiomas de doblaje/traducción y los 10 idiomas de interfaz</b></summary>
+
+<br />
+
+- **Interfaz del panel (10 + `Auto`)**: Español, English, Português, Français, Deutsch, Italiano, 日本語, 한국어, 中文, Русский.
+- **Idiomas de salida (36)**: Español, Español (Latinoamérica), English, Português, Português (Brasil), Français, Deutsch, Italiano, 日本語, 한국어, 中文 (简体), 中文 (繁體), Русский, العربية, हिन्दी, Nederlands, Polski, Türkçe, Svenska, Українська, Tiếng Việt, ไทย, Bahasa Indonesia, Bahasa Melayu, Čeština, Ελληνικά, עברית, Română, Magyar, Dansk, Suomi, Norsk, Català, Filipino, বাংলা, اردو.
+
+</details>
+
+---
+
+## Estructura del proyecto
+
+```text
+youtube-voz-traductor/
+├── manifest.json              # Configuración Chrome Manifest V3 (v1.1.0)
+├── background.js              # Service worker: traducción por lotes, caché LRU y migración
+├── page-bridge.js             # Puente en mundo MAIN para pistas e intercepción timedtext
+├── content.js                 # Motor de sincronización, TTS, atenuación de audio y UI en video
+├── content.css                # Estilos del botón nativo y subtítulos transparentes/bilingües
+├── popup.html / .css / .js    # Panel de control multiidioma y prueba de voz
+├── lib/
+│   ├── i18n.js                # 36 idiomas de destino + diccionarios en 10 idiomas
+│   └── subtitle-engine.js     # Parser JSON3/XML/SRV3 y AdaptiveSpeedController
+├── icons/                     # Iconos transparentes (16px, 48px, 128px)
+└── docs/                      # Banner y capturas reales de la extensión
+```
+
+---
+
+<div align="center">
+  Hecho por <a href="https://github.com/Memorysinc">Memorysinc</a> · Bajo <a href="LICENSE">Licencia MIT</a>
+</div>

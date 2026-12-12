@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Voz Traductor</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-root">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">YouTube Voz Traductor</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">Subtítulos traducidos en voz alta</p>
+        </div>
+      </div>
+      <label class="switch" id="masterSwitchLabel" title="Activar o desactivar lectura en voz alta">
+        <input type="checkbox" id="enabledToggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="status-banner" id="statusBanner">
+      <div class="status-info">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText" data-i18n="statusChecking">Comprobando pestaña...</span>
+      </div>
+      <button type="button" id="refreshBtn" class="icon-btn" title="Recargar subtítulos">
+        ↻
+      </button>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title" data-i18n="sectionLangVoice">Idioma y Voz</h2>
+
+      <div class="field">
+        <label for="uiLangSelect" data-i18n="uiLangLabel">Idioma de la interfaz</label>
+        <select id="uiLangSelect"></select>
+      </div>
+
+      <div class="field">
+        <label for="targetLangSelect" data-i18n="targetLangLabel">Traducir y leer en</label>
+        <select id="targetLangSelect"></select>
+      </div>
+
+      <div class="field">
+        <label for="voiceSelect" data-i18n="voiceLabel">Voz del sistema</label>
+        <div class="voice-row">
+          <select id="voiceSelect">
+            <option value="">Automática (recomendada)</option>
+          </select>
+          <button type="button" id="testVoiceBtn" class="secondary-btn" data-i18n="testVoiceBtn">
+            Probar voz
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title" data-i18n="sectionSpeed">Velocidad de lectura</h2>
+
+      <div class="segmented" role="group" aria-label="Modo de velocidad">
+        <button type="button" id="modeAutoBtn" class="seg-btn active" data-mode="auto" data-i18n="speedModeAuto">
+          Automática
+        </button>
+        <button type="button" id="modeManualBtn" class="seg-btn" data-mode="manual" data-i18n="speedModeManual">
+          Manual
+        </button>
+      </div>
+
+      <div id="autoSpeedPanel" class="speed-panel">
+        <p class="hint" data-i18n="autoSpeedHint">
+          Se adapta al ritmo del video con límites para evitar cámara lenta o voz incomprensible.
+        </p>
+
+        <div class="range-field">
+          <div class="range-header">
+            <label for="autoMinRange" data-i18n="autoMinLabel">Límite mínimo (sin cámara lenta)</label>
+            <span class="range-value" id="autoMinValue">1.00x</span>
+          </div>
+          <input type="range" id="autoMinRange" min="0.85" max="1.25" step="0.05" />
+        </div>
+
+        <div class="range-field">
+          <div class="range-header">
+            <label for="autoMaxRange" data-i18n="autoMaxLabel">Límite máximo (entendible)</label>
+            <span class="range-value" id="autoMaxValue">1.45x</span>
+          </div>
+          <input type="range" id="autoMaxRange" min="1.10" max="1.80" step="0.05" />
+        </div>
+      </div>
+
+      <div id="manualSpeedPanel" class="speed-panel hidden">
+        <div class="range-field">
+          <div class="range-header">
+            <label for="manualRateRange" data-i18n="manualRateLabel">Velocidad fija</label>
+            <span class="range-value" id="manualRateValue">1.10x</span>
+          </div>
+          <input type="range" id="manualRateRange" min="0.75" max="1.80" step="0.05" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title" data-i18n="sectionAudioOverlay">Audio y Subtítulos</h2>
+
+      <div class="range-field">
+        <div class="range-header">
+          <label for="ttsVolumeRange" data-i18n="ttsVolumeLabel">Volumen de la voz</label>
+          <span class="range-value" id="ttsVolumeValue">100%</span>
+        </div>
+        <input type="range" id="ttsVolumeRange" min="0" max="100" step="5" />
+      </div>
+
+      <div class="toggle-row">
+        <label for="duckVideoToggle" data-i18n="duckVideoLabel">Bajar volumen del video al hablar</label>
+        <label class="switch small">
+          <input type="checkbox" id="duckVideoToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="range-field" id="duckLevelField">
+        <div class="range-header">
+          <label for="duckLevelRange" data-i18n="duckLevelLabel">Volumen del video durante lectura</label>
+          <span class="range-value" id="duckLevelValue">18%</span>
+        </div>
+        <input type="range" id="duckLevelRange" min="0" max="70" step="2" />
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toggle-row">
+        <label for="showOverlayToggle" data-i18n="showOverlayLabel">Mostrar subtítulos en pantalla</label>
+        <label class="switch small">
+          <input type="checkbox" id="showOverlayToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="overlayControlsGroup" class="overlay-controls">
+        <div class="toggle-row">
+          <label for="showOriginalTextToggle" data-i18n="showOriginalLabel">Mostrar texto original (bilingüe)</label>
+          <label class="switch small">
+            <input type="checkbox" id="showOriginalTextToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="range-field">
+          <div class="range-header">
+            <label for="overlayBgOpacityRange" data-i18n="bgOpacityLabel">Transparencia del fondo</label>
+            <span class="range-value" id="overlayBgOpacityValue">78%</span>
+          </div>
+          <input type="range" id="overlayBgOpacityRange" min="0" max="100" step="5" />
+          <div class="preset-row" role="group" aria-label="Niveles de transparencia">
+            <button type="button" class="preset-btn" data-bg-opacity="0">0%</button>
+            <button type="button" class="preset-btn" data-bg-opacity="35">35%</button>
+            <button type="button" class="preset-btn" data-bg-opacity="75">75%</button>
+            <button type="button" class="preset-btn" data-bg-opacity="100">100%</button>
+          </div>
+        </div>
+
+        <div class="range-field">
+          <div class="range-header">
+            <label for="overlayTextOpacityRange" data-i18n="textOpacityLabel">Opacidad del texto</label>
+            <span class="range-value" id="overlayTextOpacityValue">100%</span>
+          </div>
+          <input type="range" id="overlayTextOpacityRange" min="30" max="100" step="5" />
+        </div>
+
+        <div class="field">
+          <label data-i18n="fontSizeLabel">Tamaño del subtítulo</label>
+          <div class="segmented tri" role="group" aria-label="Tamaño del subtítulo">
+            <button type="button" id="fontSmBtn" class="seg-btn" data-font-size="sm" data-i18n="sizeSm">
+              Pequeño
+            </button>
+            <button type="button" id="fontMdBtn" class="seg-btn active" data-font-size="md" data-i18n="sizeMd">
+              Mediano
+            </button>
+            <button type="button" id="fontLgBtn" class="seg-btn" data-font-size="lg" data-i18n="sizeLg">
+              Grande
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="lib/i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
