@@ -144,6 +144,11 @@
     if (els.refreshBtn) {
       els.refreshBtn.title = tr("refreshTitle");
     }
+    if (els.uiLangSelect) {
+      const lbl = tr("uiLangLabel");
+      els.uiLangSelect.title = lbl;
+      els.uiLangSelect.setAttribute("aria-label", lbl);
+    }
     if (I18n) {
       document.documentElement.lang = I18n.resolveUiLang(currentSettings.uiLang);
     }

@@ -16,10 +16,13 @@
           <p class="brand-subtitle" data-i18n="appSubtitle">Subtítulos traducidos en voz alta</p>
         </div>
       </div>
-      <label class="switch" id="masterSwitchLabel" title="Activar o desactivar lectura en voz alta">
-        <input type="checkbox" id="enabledToggle" />
-        <span class="slider"></span>
-      </label>
+      <div class="header-actions">
+        <select id="uiLangSelect" class="ui-lang-pill" title="Idioma de la interfaz" aria-label="Idioma de la interfaz"></select>
+        <label class="switch" id="masterSwitchLabel" title="Activar o desactivar lectura en voz alta">
+          <input type="checkbox" id="enabledToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
     </header>
 
     <section class="status-banner" id="statusBanner">
@@ -34,11 +37,6 @@
 
     <section class="card">
       <h2 class="section-title" data-i18n="sectionLangVoice">Idioma y Voz</h2>
-
-      <div class="field">
-        <label for="uiLangSelect" data-i18n="uiLangLabel">Idioma de la interfaz</label>
-        <select id="uiLangSelect"></select>
-      </div>
 
       <div class="field">
         <label for="targetLangSelect" data-i18n="targetLangLabel">Traducir y leer en</label>

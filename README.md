@@ -1,5 +1,7 @@
 <div align="center">
 
+<p><b>🇪🇸 Español</b> · <a href="README.en.md">🇺🇸 English</a></p>
+
 <img src="docs/banner.jpg" alt="YouTube Voz Traductor Banner" width="100%" />
 
 <br /><br />
@@ -9,7 +11,7 @@
 # YouTube Voz Traductor
 
 **Mira cualquier video de YouTube en cualquier idioma como si estuviera doblado al tuyo.**  
-Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteligente sincronizada**, **atenuación de audio**, **subtítulos bilingües** y **transparencia en tiempo real**.
+Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteligente sincronizada**, **atenuación de audio**, **subtítulos bilingües**, **transparencia en tiempo real** e **interfaz en 10 idiomas**.
 
 <br />
 
@@ -19,6 +21,12 @@ Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteli
 ![UI Languages](https://img.shields.io/badge/10%20Idiomas-Interfaz%20%2B%20Auto-38BDF8?style=for-the-badge)
 ![No API Key](https://img.shields.io/badge/Sin%20API%20Keys-100%25%20Gratis-22C55E?style=for-the-badge)
 ![License](https://img.shields.io/badge/Licencia-MIT-F59E0B?style=for-the-badge)
+
+<br />
+
+<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.0.zip">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20ZIP%20Listo%20para%20Chrome-v1.1.0-FF2E4D?style=for-the-badge" alt="Descargar ZIP v1.1.0" />
+</a>
 
 </div>
 
@@ -34,7 +42,7 @@ Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteli
     </td>
     <td width="32%" valign="top">
       <img src="docs/popup-preview.png" alt="Panel de configuración de YouTube Voz Traductor" width="100%" />
-      <p align="center"><sub><b>Panel de control:</b> idiomas, voz, límites de velocidad y opacidad en vivo.</sub></p>
+      <p align="center"><sub><b>Panel de control:</b> selector <code>🌐</code> de idioma arriba, voz, límites de velocidad y opacidad en vivo.</sub></p>
     </td>
   </tr>
 </table>
@@ -49,12 +57,23 @@ Ajusta el fondo de `0%` a `100%` (con accesos rápidos **`0%`**, **`35%`**, **`7
 
 ---
 
+## Instalación rápida desde ZIP (sin programar, en 30 segundos)
+
+1. Haz clic en el botón **[Descargar ZIP Listo para Chrome (v1.1.0)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.0.zip)** (o entra a **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
+2. **Descomprime** el archivo `.zip` (clic derecho → *Extraer todo...*).
+3. Abre Google Chrome y entra en **`chrome://extensions`**.
+4. Activa el interruptor **Modo de desarrollador** (esquina superior derecha).
+5. Haz clic en **Cargar descomprimida** (`Load unpacked`) y selecciona la carpeta descomprimida **`youtube-voz-traductor`** (la que contiene `manifest.json`).
+6. Abre cualquier video en YouTube, pulsa el botón de **altavoz** junto a `CC` en el reproductor o abre el icono de la extensión. Puedes cambiar el idioma de toda la interfaz en cualquier momento desde el selector **`🌐`** arriba a la derecha.
+
+---
+
 ## ¿Qué hace que sea diferente?
 
 - **Velocidad automática con límites humanos (`1.00x` – `1.45x` por defecto)**  
   Se acabaron las extensiones que leen como ardilla cuando un subtítulo pasa rápido o en cámara lenta cuando una frase se queda 8 segundos en pantalla. Configura tus propios topes mínimo (`0.85x–1.25x`) y máximo (`1.10x–1.80x`) o cambia a **Velocidad Manual** (`0.75x–1.80x`) con un clic.
-- **36 idiomas de destino + 10 idiomas de interfaz**  
-  Detecta el idioma original automáticamente y traduce hacia Español, English, Português, Français, Deutsch, Italiano, 日本語, 한국어, 中文, Русский, العربية, हिन्दी y 24 idiomas más. La interfaz también cambia al vuelo entre 10 idiomas (+ modo `Auto`).
+- **36 idiomas de destino + 10 idiomas de interfaz (`+ Auto`)**  
+  Detecta el idioma original automáticamente y traduce hacia Español, English, Português, Français, Deutsch, Italiano, 日本語, 한국어, 中文, Русский, العربية, हिन्दी y 24 idiomas más. Cambia el idioma del panel y tooltips al instante desde el selector **`🌐`** en la cabecera.
 - **Subtítulos bilingües y personalizables**  
   Activa **Mostrar texto original** para aprender idiomas mientras ves videos, elige tamaño (`Pequeño`, `Mediano`, `Grande`) y controla opacidad de fondo y texto al instante.
 - **Atenuación inteligente del audio (Audio Ducking)**  
@@ -78,19 +97,6 @@ flowchart LR
 1. **Captura en 3 niveles**: Lee las pistas oficiales/automáticas de YouTube, intercepta `/api/timedtext` con su token activo y, si hace falta, usa un observador del DOM en vivo como respaldo.
 2. **Pre-traducción anticipada**: Traduce los próximos subtítulos en lotes antes de que aparezcan y los guarda en caché LRU en memoria para evitar pausas.
 3. **Sincronización continua**: Calibra la velocidad real de la voz elegida y adapta el ritmo respetando la velocidad del reproductor (`1x`, `1.5x`, `2x`) y tus límites configurados.
-
----
-
-## Instalación rápida (30 segundos)
-
-1. Descarga o clona este repositorio:
-   ```bash
-   git clone https://github.com/Memorysinc/youtube-voz-traductor.git
-   ```
-2. Abre Chrome y entra en **`chrome://extensions`**.
-3. Activa el interruptor **Modo de desarrollador** (arriba a la derecha).
-4. Haz clic en **Cargar descomprimida** (`Load unpacked`) y selecciona la carpeta del proyecto.
-5. Abre cualquier video de YouTube y pulsa el icono de **altavoz** junto a `CC` en el reproductor (o abre el popup de la extensión).
 
 ---
 
