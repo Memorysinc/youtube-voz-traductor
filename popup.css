@@ -294,7 +294,8 @@ select:focus {
 }
 
 .overlay-controls.disabled,
-.range-field.disabled {
+.range-field.disabled,
+.field.disabled {
   opacity: 0.45;
   pointer-events: none;
 }

@@ -39,6 +39,13 @@
       <h2 class="section-title" data-i18n="sectionLangVoice">Idioma y Voz</h2>
 
       <div class="field">
+        <label for="sourceTrackSelect" data-i18n="sourceTrackLabel">Subtítulo de origen</label>
+        <select id="sourceTrackSelect">
+          <option value="auto">Automático (recomendado)</option>
+        </select>
+      </div>
+
+      <div class="field">
         <label for="targetLangSelect" data-i18n="targetLangLabel">Traducir y leer en</label>
         <select id="targetLangSelect"></select>
       </div>
@@ -78,15 +85,15 @@
             <label for="autoMinRange" data-i18n="autoMinLabel">Límite mínimo (sin cámara lenta)</label>
             <span class="range-value" id="autoMinValue">1.00x</span>
           </div>
-          <input type="range" id="autoMinRange" min="0.85" max="1.25" step="0.05" />
+          <input type="range" id="autoMinRange" min="0.85" max="3.00" step="0.05" />
         </div>
 
         <div class="range-field">
           <div class="range-header">
             <label for="autoMaxRange" data-i18n="autoMaxLabel">Límite máximo (entendible)</label>
-            <span class="range-value" id="autoMaxValue">1.70x</span>
+            <span class="range-value" id="autoMaxValue">2.50x</span>
           </div>
-          <input type="range" id="autoMaxRange" min="1.10" max="2.50" step="0.05" />
+          <input type="range" id="autoMaxRange" min="1.10" max="3.00" step="0.05" />
         </div>
       </div>
 
@@ -96,7 +103,7 @@
             <label for="manualRateRange" data-i18n="manualRateLabel">Velocidad fija</label>
             <span class="range-value" id="manualRateValue">1.10x</span>
           </div>
-          <input type="range" id="manualRateRange" min="0.75" max="2.50" step="0.05" />
+          <input type="range" id="manualRateRange" min="0.75" max="3.00" step="0.05" />
         </div>
       </div>
 
@@ -105,9 +112,34 @@
       <div class="range-field">
         <div class="range-header">
           <label for="subtitlePauseRange" data-i18n="subtitlePauseLabel">Pausa entre subtítulos</label>
-          <span class="range-value" id="subtitlePauseValue">0.5s</span>
+          <span class="range-value" id="subtitlePauseValue">0.05s</span>
         </div>
-        <input type="range" id="subtitlePauseRange" min="0.1" max="2.0" step="0.1" />
+        <input type="range" id="subtitlePauseRange" min="0.05" max="2.00" step="0.05" />
+        <div class="preset-row" role="group" aria-label="Pausa entre subtítulos">
+          <button type="button" class="preset-btn" data-pause-sec="0.05">0.05s</button>
+          <button type="button" class="preset-btn" data-pause-sec="0.1">0.10s</button>
+          <button type="button" class="preset-btn" data-pause-sec="0.5">0.50s</button>
+          <button type="button" class="preset-btn" data-pause-sec="1.0">1.00s</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <label for="smartChainToggle" data-i18n="smartChainLabel">Lector inteligente (en cadena)</label>
+        <label class="switch small">
+          <input type="checkbox" id="smartChainToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field" id="smartChainRateField">
+        <div class="segmented" role="group" aria-label="Velocidad en cadena">
+          <button type="button" id="smartRate25Btn" class="seg-btn" data-smart-rate="2.5">
+            2.50x
+          </button>
+          <button type="button" id="smartRate30Btn" class="seg-btn active" data-smart-rate="3.0">
+            3.00x
+          </button>
+        </div>
       </div>
     </section>
 

@@ -1,5 +1,5 @@
 const DEFAULT_SETTINGS = {
-  settingsVersion: 4,
+  settingsVersion: 7,
   enabled: false,
   uiLang: "auto",
   targetLang: "es",
@@ -7,8 +7,10 @@ const DEFAULT_SETTINGS = {
   speedMode: "auto",
   manualRate: 1.1,
   autoMinRate: 1.0,
-  autoMaxRate: 1.7,
-  subtitlePauseSec: 0.5,
+  autoMaxRate: 2.5,
+  subtitlePauseSec: 0.05,
+  smartChainBoost: true,
+  smartChainRate: 3.0,
   ttsVolume: 1.0,
   duckVideo: true,
   duckLevel: 0.18,
@@ -205,28 +207,43 @@ chrome.runtime.onInstalled.addListener(async () => {
     const existing = await chrome.storage.sync.get(null);
     const merged = { ...DEFAULT_SETTINGS, ...existing };
 
-    if ((existing.settingsVersion || 1) < 3) {
-      if (existing.autoMinRate !== undefined && existing.autoMinRate < 0.95) {
-        merged.autoMinRate = 1.0;
+    if ((existing.settingsVersion || 1) < 7) {
+      if ((existing.settingsVersion || 1) < 6) {
+        if (existing.autoMinRate !== undefined && existing.autoMinRate < 0.95) {
+          merged.autoMinRate = 1.0;
+        }
+        if (
+          existing.autoMaxRate === undefined ||
+          existing.autoMaxRate === 1.45 ||
+          existing.autoMaxRate === 1.7 ||
+          existing.autoMaxRate > 3.0
+        ) {
+          merged.autoMaxRate = 2.5;
+        }
+        if (
+          existing.subtitlePauseSec === undefined ||
+          existing.subtitlePauseSec === 0.5 ||
+          existing.subtitlePauseSec === 0.1
+        ) {
+          merged.subtitlePauseSec = 0.05;
+        }
+        if (existing.smartChainBoost === undefined) {
+          merged.smartChainBoost = true;
+        }
       }
-      if (existing.autoMaxRate === undefined || existing.autoMaxRate === 1.45 || existing.autoMaxRate > 2.5) {
-        merged.autoMaxRate = 1.7;
+      if (existing.smartChainRate === undefined) {
+        merged.smartChainRate = 3.0;
       }
-      merged.autoMinRate = Math.max(0.85, Math.min(1.25, merged.autoMinRate));
-      merged.autoMaxRate = Math.max(1.1, Math.min(2.5, merged.autoMaxRate));
+      merged.autoMinRate = Math.max(0.85, Math.min(3.0, Number(merged.autoMinRate) || 1.0));
+      merged.autoMaxRate = Math.max(1.1, Math.min(3.0, Number(merged.autoMaxRate) || 2.5));
       if (merged.autoMinRate > merged.autoMaxRate) {
-        merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
+        merged.autoMaxRate = Math.min(3.0, Math.max(1.1, merged.autoMinRate));
       }
-      merged.settingsVersion = 3;
-    }
-
-    if ((existing.settingsVersion || 1) < 4) {
-      merged.subtitlePauseSec = Math.round(
-        Math.max(0.1, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.5) || 0.5)) * 10
-      ) / 10;
-      merged.autoMaxRate = Math.max(1.1, Math.min(2.5, Number(merged.autoMaxRate) || 1.7));
-      merged.manualRate = Math.max(0.75, Math.min(2.5, Number(merged.manualRate) || 1.1));
-      merged.settingsVersion = 4;
+      merged.manualRate = Math.max(0.75, Math.min(3.0, Number(merged.manualRate) || 1.1));
+      merged.subtitlePauseSec =
+        Math.round(Math.max(0.05, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.05) || 0.05)) * 100) / 100;
+      merged.smartChainRate = Number(merged.smartChainRate) === 2.5 ? 2.5 : 3.0;
+      merged.settingsVersion = 7;
     }
 
     await chrome.storage.sync.set(merged);

@@ -198,7 +198,7 @@
     }
   }
 
-  function triggerCaptionsLoad(requestedVideoId, targetLang) {
+  function triggerCaptionsLoad(requestedVideoId, targetLang, preferredTrack = null) {
     try {
       const mp = document.getElementById("movie_player");
       if (!mp) return { ok: true, triggered: "none", trackCount: 0 };
@@ -218,19 +218,54 @@
           : null;
 
       if (Array.isArray(tracklist) && tracklist.length > 0 && typeof mp.setOption === "function") {
-        const targetBase = (targetLang || "es").toLowerCase().split(/[-_]/)[0];
-        const chosenTrack =
-          tracklist.find((t) => (t.languageCode || "").toLowerCase().split(/[-_]/)[0] === targetBase && t.kind !== "asr") ||
-          tracklist.find((t) => (t.languageCode || "").toLowerCase().split(/[-_]/)[0] === targetBase) ||
-          tracklist.find((t) => t.kind !== "asr") ||
-          tracklist[0];
+        let chosenTrack = null;
+
+        if (preferredTrack && typeof preferredTrack === "object") {
+          const prefVss = preferredTrack.vssId || "";
+          const prefLang = (preferredTrack.languageCode || "").toLowerCase();
+          const prefBase = prefLang.split(/[-_]/)[0];
+          const prefIsAsr = preferredTrack.kind === "asr";
+          const prefName = (preferredTrack.name || "").trim().toLowerCase();
+
+          chosenTrack =
+            (prefVss && tracklist.find((t) => t.vssId === prefVss)) ||
+            (prefLang &&
+              prefName &&
+              tracklist.find(
+                (t) =>
+                  (t.languageCode || "").toLowerCase() === prefLang &&
+                  (t.kind === "asr") === prefIsAsr &&
+                  ((t.displayName || t.name || "").trim().toLowerCase() === prefName)
+              )) ||
+            (prefLang &&
+              tracklist.find(
+                (t) =>
+                  (t.languageCode || "").toLowerCase() === prefLang &&
+                  (t.kind === "asr") === prefIsAsr
+              )) ||
+            (prefBase &&
+              tracklist.find(
+                (t) => (t.languageCode || "").toLowerCase().split(/[-_]/)[0] === prefBase
+              )) ||
+            null;
+        }
+
+        if (!chosenTrack) {
+          const targetBase = (targetLang || "es").toLowerCase().split(/[-_]/)[0];
+          chosenTrack =
+            tracklist.find((t) => (t.languageCode || "").toLowerCase().split(/[-_]/)[0] === targetBase && t.kind !== "asr") ||
+            tracklist.find((t) => (t.languageCode || "").toLowerCase().split(/[-_]/)[0] === targetBase) ||
+            tracklist.find((t) => t.kind !== "asr") ||
+            tracklist[0];
+        }
 
         if (chosenTrack) {
           mp.setOption("captions", "track", chosenTrack);
           return {
             ok: true,
             triggered: "player-api",
-            trackCount: tracklist.length
+            trackCount: tracklist.length,
+            chosenLanguageCode: chosenTrack.languageCode || ""
           };
         }
       }
@@ -272,7 +307,11 @@
       }
 
       if (type === "TRIGGER_CAPTIONS_LOAD") {
-        const result = triggerCaptionsLoad(msg.videoId || "", msg.targetLang || "es");
+        const result = triggerCaptionsLoad(
+          msg.videoId || "",
+          msg.targetLang || "es",
+          msg.preferredTrack || null
+        );
         reply(result);
         return;
       }

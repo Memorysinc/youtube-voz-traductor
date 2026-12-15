@@ -10,7 +10,7 @@
   }
 
   const DEFAULT_SETTINGS = {
-    settingsVersion: 4,
+    settingsVersion: 7,
     enabled: false,
     uiLang: "auto",
     targetLang: "es",
@@ -18,8 +18,10 @@
     speedMode: "auto",
     manualRate: 1.1,
     autoMinRate: 1.0,
-    autoMaxRate: 1.7,
-    subtitlePauseSec: 0.5,
+    autoMaxRate: 2.5,
+    subtitlePauseSec: 0.05,
+    smartChainBoost: true,
+    smartChainRate: 3.0,
     ttsVolume: 1.0,
     duckVideo: true,
     duckLevel: 0.18,
@@ -42,26 +44,45 @@
 
   function normalizeSettings(raw) {
     const merged = { ...DEFAULT_SETTINGS, ...(raw || {}) };
-    if ((raw?.settingsVersion || 1) < 3) {
-      if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
-        merged.autoMinRate = 1.0;
+    if ((raw?.settingsVersion || 1) < 7) {
+      if ((raw?.settingsVersion || 1) < 6) {
+        if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
+          merged.autoMinRate = 1.0;
+        }
+        if (
+          raw?.autoMaxRate === undefined ||
+          raw.autoMaxRate === 1.45 ||
+          raw.autoMaxRate === 1.7 ||
+          raw.autoMaxRate > 3.0
+        ) {
+          merged.autoMaxRate = 2.5;
+        }
+        if (
+          raw?.subtitlePauseSec === undefined ||
+          raw.subtitlePauseSec === 0.5 ||
+          raw.subtitlePauseSec === 0.1
+        ) {
+          merged.subtitlePauseSec = 0.05;
+        }
+        if (raw?.smartChainBoost === undefined) {
+          merged.smartChainBoost = true;
+        }
       }
-      if (raw?.autoMaxRate === undefined || raw.autoMaxRate === 1.45 || raw.autoMaxRate > 2.5) {
-        merged.autoMaxRate = 1.7;
+      if (raw?.smartChainRate === undefined) {
+        merged.smartChainRate = 3.0;
       }
-      merged.settingsVersion = 3;
+      merged.settingsVersion = 7;
     }
-    if ((raw?.settingsVersion || 1) < 4) {
-      merged.settingsVersion = 4;
-    }
-    merged.autoMinRate = Math.max(0.85, Math.min(1.25, Number(merged.autoMinRate) || 1.0));
-    merged.autoMaxRate = Math.max(1.1, Math.min(2.5, Number(merged.autoMaxRate) || 1.7));
+    merged.autoMinRate = Math.max(0.85, Math.min(3.0, Number(merged.autoMinRate) || 1.0));
+    merged.autoMaxRate = Math.max(1.1, Math.min(3.0, Number(merged.autoMaxRate) || 2.5));
     if (merged.autoMinRate > merged.autoMaxRate) {
-      merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
+      merged.autoMaxRate = Math.min(3.0, Math.max(1.1, merged.autoMinRate));
     }
-    merged.manualRate = Math.max(0.75, Math.min(2.5, Number(merged.manualRate) || 1.1));
+    merged.manualRate = Math.max(0.75, Math.min(3.0, Number(merged.manualRate) || 1.1));
     merged.subtitlePauseSec =
-      Math.round(Math.max(0.1, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.5) || 0.5)) * 10) / 10;
+      Math.round(Math.max(0.05, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.05) || 0.05)) * 100) / 100;
+    merged.smartChainBoost = merged.smartChainBoost !== false;
+    merged.smartChainRate = Number(merged.smartChainRate) === 2.5 ? 2.5 : 3.0;
     merged.overlayBgOpacity = Math.max(0, Math.min(1, Number(merged.overlayBgOpacity ?? 0.78)));
     merged.overlayTextOpacity = Math.max(0.3, Math.min(1, Number(merged.overlayTextOpacity ?? 1.0)));
     if (!["sm", "md", "lg"].includes(merged.overlayFontSize)) {
@@ -312,7 +333,7 @@
       return wasBusy;
     }
 
-    speak(text, { rate = 1.0, volume = 1.0, pitch = 1.0, pauseSec = 0.5, targetLang = "es", voiceURI = "", onStart, onEnd, onUnlockNeeded } = {}) {
+    speak(text, { rate = 1.0, volume = 1.0, pitch = 1.0, pauseSec = 0.05, targetLang = "es", voiceURI = "", onStart, onEnd, onUnlockNeeded } = {}) {
       const didCancel = this.cancel();
       const gen = this.currentGeneration;
       const chunks = splitLongText(text, 180);
@@ -326,7 +347,7 @@
       const safeRate = Math.max(0.5, Math.min(3.0, rate));
       const safeVolume = Math.max(0, Math.min(1, volume));
       const safePitch = Math.max(0.5, Math.min(2.0, pitch));
-      const clampedPauseSec = Math.max(0.1, Math.min(2.0, Number(pauseSec) || 0.5));
+      const clampedPauseSec = Math.max(0.05, Math.min(2.0, Number(pauseSec) || 0.05));
 
       return new Promise((resolve) => {
         let chunkIdx = 0;
@@ -701,6 +722,8 @@
   let activeCueIndex = -1;
   let timedQueue = [];
   let timedQueueProcessing = false;
+  let chainedCueIndices = new Set();
+  let lastSmartBoosted = false;
   let currentRateDisplay = 1.0;
   let translatingIndices = new Set();
   let syncIntervalId = null;
@@ -708,6 +731,10 @@
   let activeLoadVideoId = "";
   let lastInterceptedUrl = "";
   let noCaptionsDetected = false;
+  let availableTracks = [];
+  let selectedTrackKey = "auto";
+  let activeTrackKey = "";
+  let activeTrackName = "";
 
   // DOM fallback state
   let domObserver = null;
@@ -727,6 +754,7 @@
   let uiEnsureIntervalId = null;
   let lastDisplayedMainText = "";
   let lastDisplayedOriginalText = "";
+  let lastDisplayedSmartBoosted = false;
 
   function sendBackgroundMessage(message) {
     return new Promise((resolve) => {
@@ -881,7 +909,12 @@
       : tr("playerBtnTitleOff");
   }
 
-  function updateOverlay(text, rateUsed = currentRateDisplay, originalText = "") {
+  function updateOverlay(
+    text,
+    rateUsed = currentRateDisplay,
+    originalText = "",
+    { smartBoosted = false } = {}
+  ) {
     if (!overlayEl || !overlayTextEl || !overlayBadgeEl) return;
 
     if (!settings.enabled || !settings.showOverlay) {
@@ -899,15 +932,17 @@
 
     lastDisplayedMainText = clean;
     lastDisplayedOriginalText = (originalText || "").trim();
+    lastDisplayedSmartBoosted = Boolean(smartBoosted);
 
     const modeTag = settings.speedMode === "auto" ? "AUTO" : "MANUAL";
     const rateText = `${Number(rateUsed || 1).toFixed(2)}x`;
+    const smartTag = lastDisplayedSmartBoosted ? " ⚡" : "";
     const langPair =
       sourceLang && getLangBase(sourceLang) !== getLangBase(settings.targetLang)
         ? ` · ${getLangBase(sourceLang).toUpperCase()} → ${getLangBase(settings.targetLang).toUpperCase()}`
         : ` · ${getLangBase(settings.targetLang).toUpperCase()}`;
 
-    overlayBadgeEl.textContent = `${modeTag} ${rateText}${langPair}`;
+    overlayBadgeEl.textContent = `${modeTag} ${rateText}${smartTag}${langPair}`;
     overlayTextEl.textContent = clean;
 
     if (overlayOriginalEl) {
@@ -932,6 +967,7 @@
   function hideOverlay() {
     lastDisplayedMainText = "";
     lastDisplayedOriginalText = "";
+    lastDisplayedSmartBoosted = false;
     if (overlayEl) {
       overlayEl.style.display = "none";
     }
@@ -956,6 +992,8 @@
     updateButtonVisualState();
     if (!settings.enabled) {
       timedQueue = [];
+      chainedCueIndices.clear();
+      lastSmartBoosted = false;
       lastQueuedCueIndex = -1;
       speechEngine.lastSpeechAudioEndMs = 0;
       speechEngine.cancel();
@@ -981,6 +1019,63 @@
   }
 
   // --- Caption Loading (3 Tiers) ---
+  function getTrackKey(t) {
+    if (!t) return "";
+    if (t.vssId) return String(t.vssId);
+    const kindTag = t.kind === "asr" ? "asr" : "man";
+    const langTag = (t.languageCode || "").toLowerCase();
+    const nameTag = (t.name || "").trim();
+    return `${kindTag}:${langTag}:${nameTag}`;
+  }
+
+  function normalizeTracksList(rawTracks) {
+    if (!Array.isArray(rawTracks)) return [];
+    const seen = new Set();
+    const list = [];
+    for (const t of rawTracks) {
+      if (!t) continue;
+      const key = getTrackKey(t);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        key,
+        vssId: t.vssId || "",
+        languageCode: t.languageCode || "",
+        kind: t.kind || "",
+        name: t.name || t.languageCode || "",
+        baseUrl: t.baseUrl || "",
+        isTranslatable: Boolean(t.isTranslatable)
+      });
+    }
+    return list;
+  }
+
+  function getPublicTracksSummary() {
+    return availableTracks.map(({ key, languageCode, kind, name }) => ({
+      key,
+      languageCode,
+      kind,
+      name
+    }));
+  }
+
+  async function refreshAvailableTracks(videoId) {
+    if (!videoId) return [];
+    try {
+      const res = await callBridge("GET_PLAYER_TRACKS", { videoId });
+      if (res?.ok && Array.isArray(res.tracks) && res.tracks.length > 0 && videoId === getVideoId()) {
+        availableTracks = normalizeTracksList(res.tracks);
+        if (selectedTrackKey !== "auto" && !availableTracks.some((t) => t.key === selectedTrackKey)) {
+          selectedTrackKey = "auto";
+        }
+        return availableTracks;
+      }
+    } catch {
+      // Ignore track fetch errors
+    }
+    return availableTracks;
+  }
+
   function selectBestTrack(tracks, targetLang) {
     if (!Array.isArray(tracks) || tracks.length === 0) return null;
     const targetLower = (targetLang || "es").toLowerCase();
@@ -1019,6 +1114,8 @@
     captionMode = cues.length > 0 ? "timed" : "none";
     noCaptionsDetected = false;
     timedQueue = [];
+    chainedCueIndices.clear();
+    lastSmartBoosted = false;
     lastQueuedCueIndex = -1;
     lastSpokenCueIndex = -1;
     activeCueIndex = -1;
@@ -1043,9 +1140,10 @@
       const parsed = new URL(rawUrl, window.location.origin);
       const tlang = parsed.searchParams.get("tlang") || "";
       const lang = parsed.searchParams.get("lang") || "";
-      return { tlang, lang };
+      const kind = parsed.searchParams.get("kind") || "";
+      return { tlang, lang, kind };
     } catch {
-      return { tlang: "", lang: "" };
+      return { tlang: "", lang: "", kind: "" };
     }
   }
 
@@ -1056,13 +1154,45 @@
       return;
     }
 
+    const { tlang, lang, kind } = inspectUrlLanguage(msg.url);
+    const effectiveLang = tlang || lang;
+
+    if (selectedTrackKey !== "auto" && availableTracks.length > 0) {
+      const chosen = availableTracks.find((t) => t.key === selectedTrackKey);
+      if (chosen) {
+        const chosenBase = getLangBase(chosen.languageCode);
+        const msgBase = getLangBase(lang || effectiveLang);
+        const kindMismatch = chosen.kind === "asr" && kind && kind !== "asr";
+        if (
+          (msgBase && chosenBase && msgBase !== chosenBase) ||
+          kindMismatch
+        ) {
+          if (captionMode === "timed" && cues.length > 0 && activeTrackKey === chosen.key) {
+            return;
+          }
+        }
+        activeTrackKey = chosen.key;
+        activeTrackName = chosen.name;
+      }
+    } else if (availableTracks.length > 0) {
+      const msgBase = getLangBase(lang || effectiveLang);
+      const match =
+        availableTracks.find(
+          (t) => getLangBase(t.languageCode) === msgBase && (kind === "asr" ? t.kind === "asr" : t.kind !== "asr")
+        ) || availableTracks.find((t) => getLangBase(t.languageCode) === msgBase);
+      if (match) {
+        activeTrackKey = match.key;
+        activeTrackName = match.name;
+      }
+    } else {
+      refreshAvailableTracks(vid);
+    }
+
     const parsed = Engine.parseTimedText(msg.body);
     const merged = Engine.mergeCues(parsed);
     if (merged.length === 0) return;
 
     lastInterceptedUrl = msg.url || "";
-    const { tlang, lang } = inspectUrlLanguage(msg.url);
-    const effectiveLang = tlang || lang;
     const targetBase = getLangBase(settings.targetLang);
     const effectiveBase = getLangBase(effectiveLang);
     const requiresTrans = effectiveBase ? effectiveBase !== targetBase : true;
@@ -1070,7 +1200,7 @@
     applyTimedCues(merged, effectiveLang || lang, requiresTrans);
   }
 
-  async function loadCaptionsForVideo(videoId) {
+  async function loadCaptionsForVideo(videoId, { forceTrackFetch = false } = {}) {
     const gen = ++loadGeneration;
     if (!videoId) return;
     activeLoadVideoId = videoId;
@@ -1093,28 +1223,38 @@
         return true;
       };
 
-      // Step 1: Instant intercepted network cache
-      const intercepted = await callBridge("GET_INTERCEPTED", { videoId });
-      if (gen !== loadGeneration || getVideoId() !== videoId) return;
-      if (intercepted?.ok && tryApplyIntercepted(intercepted.entry)) {
-        return;
+      // Step 1: Instant intercepted network cache (only in Auto mode when not switching tracks)
+      if (selectedTrackKey === "auto" && !forceTrackFetch) {
+        const intercepted = await callBridge("GET_INTERCEPTED", { videoId });
+        if (gen !== loadGeneration || getVideoId() !== videoId) return;
+        if (intercepted?.ok && tryApplyIntercepted(intercepted.entry)) {
+          refreshAvailableTracks(videoId);
+          return;
+        }
       }
 
       // Step 2: Poll player tracks & intercepted cache (allows SPA navigation up to ~4.8s)
       let tracks = [];
       for (let attempt = 0; attempt < 12; attempt++) {
         if (gen !== loadGeneration || getVideoId() !== videoId) return;
-        if (captionMode === "timed" && cues.length > 0) return;
+        if (captionMode === "timed" && cues.length > 0 && !forceTrackFetch) return;
 
-        const lateIntercepted = await callBridge("GET_INTERCEPTED", { videoId });
-        if (gen !== loadGeneration || getVideoId() !== videoId) return;
-        if (lateIntercepted?.ok && tryApplyIntercepted(lateIntercepted.entry)) {
-          return;
+        if (selectedTrackKey === "auto" && !forceTrackFetch) {
+          const lateIntercepted = await callBridge("GET_INTERCEPTED", { videoId });
+          if (gen !== loadGeneration || getVideoId() !== videoId) return;
+          if (lateIntercepted?.ok && tryApplyIntercepted(lateIntercepted.entry)) {
+            refreshAvailableTracks(videoId);
+            return;
+          }
         }
 
         const res = await callBridge("GET_PLAYER_TRACKS", { videoId });
         if (res?.ok && Array.isArray(res.tracks) && res.tracks.length > 0) {
-          tracks = res.tracks;
+          tracks = normalizeTracksList(res.tracks);
+          availableTracks = tracks;
+          if (selectedTrackKey !== "auto" && !tracks.some((t) => t.key === selectedTrackKey)) {
+            selectedTrackKey = "auto";
+          }
           break;
         }
         await sleep(400);
@@ -1123,13 +1263,29 @@
       if (gen !== loadGeneration || getVideoId() !== videoId) return;
 
       if (tracks.length > 0) {
-        const picked = selectBestTrack(tracks, settings.targetLang);
-        if (picked && picked.track?.baseUrl) {
-          const { track, matchesTarget } = picked;
-          const targetBase = getLangBase(settings.targetLang);
+        let picked = null;
+        if (selectedTrackKey !== "auto") {
+          const manualTrack = tracks.find((t) => t.key === selectedTrackKey);
+          if (manualTrack) {
+            picked = {
+              track: manualTrack,
+              matchesTarget: getLangBase(manualTrack.languageCode) === getLangBase(settings.targetLang),
+              isManualChoice: true
+            };
+          }
+        }
+        if (!picked) {
+          picked = selectBestTrack(tracks, settings.targetLang);
+        }
 
-          // Try YouTube's built-in translation param if translatable & needed
-          if (!matchesTarget && track.isTranslatable) {
+        if (picked && picked.track?.baseUrl) {
+          const { track, matchesTarget, isManualChoice } = picked;
+          const targetBase = getLangBase(settings.targetLang);
+          activeTrackKey = track.key;
+          activeTrackName = track.name;
+
+          // In Auto mode, try YouTube's built-in translation param if translatable & needed
+          if (!isManualChoice && !matchesTarget && track.isTranslatable) {
             const translatedUrl = appendUrlParams(track.baseUrl, {
               tlang: settings.targetLang,
               fmt: "json3"
@@ -1142,7 +1298,7 @@
             }
           }
 
-          // Fetch original track & translate via background service worker if needed
+          // Fetch chosen/original track & translate via background service worker if needed
           const origUrl = appendUrlParams(track.baseUrl, { fmt: "json3" });
           const origCues = await tryFetchTrackCues(origUrl);
           if (gen !== loadGeneration || getVideoId() !== videoId) return;
@@ -1151,14 +1307,39 @@
             applyTimedCues(origCues, track.languageCode, srcBase !== targetBase);
             return;
           }
+
+          if (isManualChoice && !matchesTarget && track.isTranslatable) {
+            const translatedUrl = appendUrlParams(track.baseUrl, {
+              tlang: settings.targetLang,
+              fmt: "json3"
+            });
+            const ytTranslatedCues = await tryFetchTrackCues(translatedUrl);
+            if (gen !== loadGeneration || getVideoId() !== videoId) return;
+            if (ytTranslatedCues.length > 0) {
+              applyTimedCues(ytTranslatedCues, track.languageCode, false);
+              return;
+            }
+          }
         }
       }
 
       // Step 3: Prompt YouTube's own player to load timedtext (with live pot token), then DOM fallback
-      if (settings.enabled) {
+      if (settings.enabled || forceTrackFetch) {
+        const chosenTrack =
+          selectedTrackKey !== "auto"
+            ? availableTracks.find((t) => t.key === selectedTrackKey) || null
+            : null;
         await callBridge("TRIGGER_CAPTIONS_LOAD", {
           videoId,
-          targetLang: settings.targetLang
+          targetLang: settings.targetLang,
+          preferredTrack: chosenTrack
+            ? {
+                vssId: chosenTrack.vssId,
+                languageCode: chosenTrack.languageCode,
+                kind: chosenTrack.kind,
+                name: chosenTrack.name
+              }
+            : null
         });
         if (gen !== loadGeneration || getVideoId() !== videoId) return;
 
@@ -1176,7 +1357,9 @@
         if (tracks.length === 0) {
           noCaptionsDetected = true;
         }
-        startDomFallback();
+        if (settings.enabled) {
+          startDomFallback();
+        }
       } else {
         captionMode = "none";
         noCaptionsDetected = tracks.length === 0;
@@ -1322,7 +1505,7 @@
         const origText = typeof item === "string" ? "" : item?.originalText || "";
         if (!nextText) continue;
 
-        const rate =
+        let rate =
           settings.speedMode === "auto"
             ? adaptiveSpeed.computeLiveRate({
                 text: nextText,
@@ -1334,12 +1517,24 @@
               })
             : settings.manualRate;
 
+        const isChained =
+          domQueue.length > 0 ||
+          (speechEngine.lastSpeechAudioEndMs > 0 &&
+            performance.now() - speechEngine.lastSpeechAudioEndMs <= 450);
+        const targetChainRate = settings.smartChainRate === 2.5 ? 2.5 : 3.0;
+        let smartBoosted = false;
+        if (settings.smartChainBoost && isChained && rate < targetChainRate) {
+          rate = targetChainRate;
+          smartBoosted = true;
+        }
+        lastSmartBoosted = smartBoosted;
+
         const vidAtStart = currentVideoId;
         const canProceed = await waitForSubtitlePause(vidAtStart);
         if (!canProceed) break;
 
         currentRateDisplay = rate;
-        updateOverlay(nextText, rate, origText);
+        updateOverlay(nextText, rate, origText, { smartBoosted });
 
         await speechEngine.speak(nextText, {
           rate,
@@ -1359,7 +1554,7 @@
             }
           },
           onUnlockNeeded: () => {
-            updateOverlay(nextText, rate, origText);
+            updateOverlay(nextText, rate, origText, { smartBoosted });
           }
         });
       }
@@ -1535,15 +1730,26 @@
       return;
     }
 
+    const isBusy = speechEngine.speaking || timedQueueProcessing || timedQueue.length > 0;
     if (lastQueuedCueIndex === -1) {
       timedQueue.push(idx);
+      if (isBusy) {
+        chainedCueIndices.add(idx);
+      }
       lastQueuedCueIndex = idx;
     } else if (idx > lastQueuedCueIndex) {
       if (idx - lastQueuedCueIndex > 3) {
         timedQueue = [idx];
+        chainedCueIndices.clear();
+        if (isBusy) {
+          chainedCueIndices.add(idx);
+        }
       } else {
         for (let q = lastQueuedCueIndex + 1; q <= idx; q++) {
           timedQueue.push(q);
+          if (isBusy || timedQueue.length > 1) {
+            chainedCueIndices.add(q);
+          }
         }
       }
       lastQueuedCueIndex = idx;
@@ -1581,6 +1787,7 @@
           continue;
         }
 
+        const prevIdx = lastSpokenCueIndex;
         activeCueIndex = idx;
         lastSpokenCueIndex = idx;
         const vidAtStart = currentVideoId;
@@ -1599,8 +1806,22 @@
           break;
         }
 
+        const wasQueuedWhileBusy = chainedCueIndices.has(idx);
+        chainedCueIndices.delete(idx);
+        const hasBacklog = timedQueue.length > 0;
+        const prevCueText =
+          prevIdx >= 0 && cues[prevIdx]
+            ? cues[prevIdx].translatedText || cues[prevIdx].text || ""
+            : "";
+        const rapidShortFollowUp =
+          speechEngine.lastSpeechAudioEndMs > 0 &&
+          performance.now() - speechEngine.lastSpeechAudioEndMs <= 450 &&
+          prevIdx === idx - 1 &&
+          prevCueText.length <= 28;
+        const isChained = wasQueuedWhileBusy || hasBacklog || rapidShortFollowUp;
+
         const nextCue = cues[idx + 1];
-        const rate =
+        let rate =
           settings.speedMode === "auto"
             ? adaptiveSpeed.computeTimedRate({
                 text: textToSpeak,
@@ -1614,13 +1835,21 @@
               })
             : settings.manualRate;
 
+        const targetChainRate = settings.smartChainRate === 2.5 ? 2.5 : 3.0;
+        let smartBoosted = false;
+        if (settings.smartChainBoost && isChained && rate < targetChainRate) {
+          rate = targetChainRate;
+          smartBoosted = true;
+        }
+        lastSmartBoosted = smartBoosted;
+
         const canProceed = await waitForSubtitlePause(vidAtStart);
         if (!canProceed || activeCueIndex !== idx) {
           break;
         }
 
         currentRateDisplay = rate;
-        updateOverlay(textToSpeak, rate, cue.text);
+        updateOverlay(textToSpeak, rate, cue.text, { smartBoosted });
 
         const speakRes = await speechEngine.speak(textToSpeak, {
           rate,
@@ -1640,7 +1869,7 @@
             }
           },
           onUnlockNeeded: () => {
-            updateOverlay(textToSpeak, rate, cue.text);
+            updateOverlay(textToSpeak, rate, cue.text, { smartBoosted });
           }
         });
 
@@ -1715,6 +1944,8 @@
   function onVideoPause() {
     const wasActive = speechEngine.speaking || timedQueueProcessing;
     timedQueue = [];
+    chainedCueIndices.clear();
+    lastSmartBoosted = false;
     speechEngine.lastSpeechAudioEndMs = 0;
     speechEngine.cancel();
     duckingManager.restoreImmediate();
@@ -1727,6 +1958,8 @@
 
   function onVideoSeek() {
     timedQueue = [];
+    chainedCueIndices.clear();
+    lastSmartBoosted = false;
     speechEngine.lastSpeechAudioEndMs = 0;
     speechEngine.cancel();
     duckingManager.restoreImmediate();
@@ -1769,9 +2002,15 @@
       currentVideoId = "";
       cues = [];
       captionMode = "none";
+      availableTracks = [];
+      selectedTrackKey = "auto";
+      activeTrackKey = "";
+      activeTrackName = "";
       lastInterceptedUrl = "";
       noCaptionsDetected = false;
       timedQueue = [];
+      chainedCueIndices.clear();
+      lastSmartBoosted = false;
       lastQueuedCueIndex = -1;
       lastSpokenCueIndex = -1;
       activeCueIndex = -1;
@@ -1789,9 +2028,15 @@
       captionMode = "none";
       sourceLang = "";
       needsTranslation = false;
+      availableTracks = [];
+      selectedTrackKey = "auto";
+      activeTrackKey = "";
+      activeTrackName = "";
       lastInterceptedUrl = "";
       noCaptionsDetected = false;
       timedQueue = [];
+      chainedCueIndices.clear();
+      lastSmartBoosted = false;
       lastQueuedCueIndex = -1;
       lastSpokenCueIndex = -1;
       activeCueIndex = -1;
@@ -1856,7 +2101,9 @@
     ) {
       applyOverlayStyles();
       if (settings.showOverlay && lastDisplayedMainText && settings.enabled) {
-        updateOverlay(lastDisplayedMainText, currentRateDisplay, lastDisplayedOriginalText);
+        updateOverlay(lastDisplayedMainText, currentRateDisplay, lastDisplayedOriginalText, {
+          smartBoosted: lastDisplayedSmartBoosted
+        });
       }
     }
     if (settings.targetLang !== prevLang || settings.voiceURI !== prevVoice) {
@@ -1868,6 +2115,8 @@
       });
       translatingIndices.clear();
       timedQueue = [];
+      chainedCueIndices.clear();
+      lastSmartBoosted = false;
       lastQueuedCueIndex = -1;
       lastSpokenCueIndex = -1;
       loadCaptionsForVideo(currentVideoId);
@@ -1891,12 +2140,20 @@
         sourceLang,
         targetLang: settings.targetLang,
         needsTranslation,
+        availableTracks: getPublicTracksSummary(),
+        selectedTrackKey,
+        activeTrackKey,
+        activeTrackName,
         speaking: speechEngine.speaking,
         currentRate: currentRateDisplay,
         speedMode: settings.speedMode,
         subtitlePauseSec: settings.subtitlePauseSec,
+        autoMinRate: settings.autoMinRate,
         autoMaxRate: settings.autoMaxRate,
         manualRate: settings.manualRate,
+        smartChainBoost: settings.smartChainBoost,
+        smartChainRate: settings.smartChainRate,
+        lastSmartBoosted,
         needsUserUnlock: speechEngine.needsUserUnlock,
         spokenCount: speechEngine.spokenCount,
         completedCount: speechEngine.completedCount,
@@ -1907,6 +2164,44 @@
         lastError: speechEngine.lastError,
         noCaptionsDetected
       });
+      return false;
+    }
+
+    if (message.type === "SET_SOURCE_TRACK") {
+      const nextKey =
+        typeof message.trackKey === "string" && message.trackKey ? message.trackKey : "auto";
+      selectedTrackKey = nextKey;
+      activeTrackKey = "";
+      activeTrackName = "";
+      cues = [];
+      captionMode = "none";
+      lastInterceptedUrl = "";
+      timedQueue = [];
+      chainedCueIndices.clear();
+      lastSmartBoosted = false;
+      lastQueuedCueIndex = -1;
+      lastSpokenCueIndex = -1;
+      activeCueIndex = -1;
+      translatingIndices.clear();
+      speechEngine.lastSpeechAudioEndMs = 0;
+      speechEngine.cancel();
+      duckingManager.restoreImmediate();
+      const vid = currentVideoId || getVideoId();
+      if (vid) {
+        currentVideoId = vid;
+        loadCaptionsForVideo(vid, { forceTrackFetch: true }).then(() => {
+          sendResponse({
+            ok: true,
+            selectedTrackKey,
+            activeTrackKey,
+            activeTrackName,
+            sourceLang,
+            cueCount: cues.length
+          });
+        });
+        return true;
+      }
+      sendResponse({ ok: true, selectedTrackKey });
       return false;
     }
 

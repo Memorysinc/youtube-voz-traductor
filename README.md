@@ -10,13 +10,13 @@
 
 # YouTube Voz Traductor
 
-**Mira cualquier video de YouTube en cualquier idioma como si estuviera doblado al tuyo.**  
-Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteligente sincronizada**, **atenuación de audio**, **subtítulos bilingües**, **transparencia en tiempo real** e **interfaz en 10 idiomas**.
+**Mira cualquier video, serie o drama en YouTube en cualquier idioma como si estuviera doblado al tuyo.**  
+Adaptado especialmente para **series y discusiones rápidas**: traduce los subtítulos al instante y los lee en voz alta con **Lector inteligente hasta `3.00x`**, **selector de subtítulo de origen**, **atenuación de audio**, **subtítulos bilingües**, **transparencia en tiempo real** e **interfaz en 10 idiomas**.
 
 <br />
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
-![Version](https://img.shields.io/badge/Versi%C3%B3n-1.1.2-FF4E5B?style=for-the-badge)
+![Version](https://img.shields.io/badge/Versi%C3%B3n-1.1.3-FF4E5B?style=for-the-badge)
 ![Target Languages](https://img.shields.io/badge/36%20Idiomas-Doblaje%20y%20Traducci%C3%B3n-A855F7?style=for-the-badge)
 ![UI Languages](https://img.shields.io/badge/10%20Idiomas-Interfaz%20%2B%20Auto-38BDF8?style=for-the-badge)
 ![No API Key](https://img.shields.io/badge/Sin%20API%20Keys-100%25%20Gratis-22C55E?style=for-the-badge)
@@ -24,8 +24,8 @@ Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteli
 
 <br />
 
-<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.2.zip">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20ZIP%20Listo%20para%20Chrome-v1.1.2-FF2E4D?style=for-the-badge" alt="Descargar ZIP v1.1.2" />
+<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.3.zip">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20ZIP%20Listo%20para%20Chrome-v1.1.3-FF2E4D?style=for-the-badge" alt="Descargar ZIP v1.1.3" />
 </a>
 
 </div>
@@ -59,7 +59,7 @@ Ajusta el fondo de `0%` a `100%` (con accesos rápidos **`0%`**, **`35%`**, **`7
 
 ## Instalación rápida desde ZIP (sin programar, en 30 segundos)
 
-1. Haz clic en el botón **[Descargar ZIP Listo para Chrome (v1.1.2)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.2.zip)** (o entra a **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
+1. Haz clic en el botón **[Descargar ZIP Listo para Chrome (v1.1.3)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.3.zip)** (o entra a **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
 2. **Descomprime** el archivo `.zip` (clic derecho → *Extraer todo...*).
 3. Abre Google Chrome y entra en **`chrome://extensions`**.
 4. Activa el interruptor **Modo de desarrollador** (esquina superior derecha).
@@ -70,10 +70,14 @@ Ajusta el fondo de `0%` a `100%` (con accesos rápidos **`0%`**, **`35%`**, **`7
 
 ## ¿Qué hace que sea diferente?
 
-- **Velocidad automática con límites humanos (`1.00x` – `1.70x` por defecto)**  
-  Se acabaron las extensiones que leen como ardilla cuando un subtítulo pasa rápido o en cámara lenta cuando una frase se queda 8 segundos en pantalla. Configura tus propios topes mínimo (`0.85x–1.25x`) y máximo (`1.10x–2.50x`) o cambia a **Velocidad Manual** (`0.75x–2.50x`) con un clic.
-- **Pausa configurable entre subtítulos (`0.1s` – `2.0s`, por defecto `0.5s`)**  
-  Recorta los silencios muertos del sintetizador de voz para evitar que las pausas entre subtítulos cortos encadenados se acumulen, y ajusta el respiro entre frases a tu gusto.
+- **Adaptado para series, dramas y discusiones rápidas (`Lector inteligente` `2.50x` / `3.00x`)**  
+  En series y escenas con discusiones o diálogos encadenados sin pausa, el **Lector inteligente** (activado por defecto en **`3.00x`**, elegible entre `2.50x` y `3.00x` o desactivable) acelera automáticamente (`⚡`) para seguirle el ritmo real a la escena sin quedarse atrás ni pisar frases.
+- **Elige el subtítulo de origen (`Automático` o cualquier pista del video)**  
+  Por defecto selecciona automáticamente el mejor subtítulo disponible, pero también puedes elegir exactamente cuál de todos los subtítulos del video (manuales, automáticos u otros idiomas) quieres que traduzca y lea.
+- **Velocidad automática con límites humanos (`1.00x` – `2.50x` por defecto, hasta `3.00x`)**  
+  Configura tus propios topes mínimo (`0.85x–3.00x`) y máximo (`1.10x–3.00x`) o cambia a **Velocidad Manual** (`0.75x–3.00x`) con un clic.
+- **Pausa configurable entre subtítulos (`0.05s` – `2.00s`, por defecto `0.05s`)**  
+  Incluye accesos rápidos (`0.05s`, `0.10s`, `0.50s`, `1.00s`) y recorta los silencios muertos del sintetizador de voz para evitar que las pausas entre subtítulos cortos encadenados se acumulen.
 - **Cola secuencial sin cortes a mitad de frase**  
   Si un subtítulo largo sigue leyéndose cuando aparece el siguiente, termina la frase actual completa antes de pasar a la siguiente, manteniendo sincronización fluida sin cortar oraciones por la mitad.
 - **36 idiomas de destino + 10 idiomas de interfaz (`+ Auto`)**  
@@ -122,7 +126,7 @@ flowchart LR
 
 ```text
 youtube-voz-traductor/
-├── manifest.json              # Configuración Chrome Manifest V3 (v1.1.2)
+├── manifest.json              # Configuración Chrome Manifest V3 (v1.1.3)
 ├── background.js              # Service worker: traducción por lotes, caché LRU y migración
 ├── page-bridge.js             # Puente en mundo MAIN para pistas e intercepción timedtext
 ├── content.js                 # Motor de sincronización, TTS, atenuación de audio y UI en video

@@ -2,7 +2,7 @@
   const I18n = window.YTTtsI18n;
 
   const DEFAULT_SETTINGS = {
-    settingsVersion: 4,
+    settingsVersion: 7,
     enabled: false,
     uiLang: "auto",
     targetLang: "es",
@@ -10,8 +10,10 @@
     speedMode: "auto",
     manualRate: 1.1,
     autoMinRate: 1.0,
-    autoMaxRate: 1.7,
-    subtitlePauseSec: 0.5,
+    autoMaxRate: 2.5,
+    subtitlePauseSec: 0.05,
+    smartChainBoost: true,
+    smartChainRate: 3.0,
     ttsVolume: 1.0,
     duckVideo: true,
     duckLevel: 0.18,
@@ -30,6 +32,7 @@
     statusText: document.getElementById("statusText"),
     refreshBtn: document.getElementById("refreshBtn"),
     uiLangSelect: document.getElementById("uiLangSelect"),
+    sourceTrackSelect: document.getElementById("sourceTrackSelect"),
     targetLangSelect: document.getElementById("targetLangSelect"),
     voiceSelect: document.getElementById("voiceSelect"),
     testVoiceBtn: document.getElementById("testVoiceBtn"),
@@ -45,6 +48,10 @@
     manualRateValue: document.getElementById("manualRateValue"),
     subtitlePauseRange: document.getElementById("subtitlePauseRange"),
     subtitlePauseValue: document.getElementById("subtitlePauseValue"),
+    smartChainToggle: document.getElementById("smartChainToggle"),
+    smartChainRateField: document.getElementById("smartChainRateField"),
+    smartRate25Btn: document.getElementById("smartRate25Btn"),
+    smartRate30Btn: document.getElementById("smartRate30Btn"),
     ttsVolumeRange: document.getElementById("ttsVolumeRange"),
     ttsVolumeValue: document.getElementById("ttsVolumeValue"),
     duckVideoToggle: document.getElementById("duckVideoToggle"),
@@ -64,9 +71,13 @@
   };
 
   const presetBtns = Array.from(document.querySelectorAll(".preset-btn[data-bg-opacity]"));
+  const pausePresetBtns = Array.from(document.querySelectorAll(".preset-btn[data-pause-sec]"));
 
   let currentSettings = { ...DEFAULT_SETTINGS };
   let allVoices = [];
+  let activeYouTubeTabId = null;
+  let lastTrackListSignature = "";
+  let lastTrackKeysSignature = "";
 
   function tr(key, vars) {
     if (I18n && typeof I18n.t === "function") {
@@ -81,26 +92,45 @@
 
   function normalizeSettings(raw) {
     const merged = { ...DEFAULT_SETTINGS, ...(raw || {}) };
-    if ((raw?.settingsVersion || 1) < 3) {
-      if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
-        merged.autoMinRate = 1.0;
+    if ((raw?.settingsVersion || 1) < 7) {
+      if ((raw?.settingsVersion || 1) < 6) {
+        if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
+          merged.autoMinRate = 1.0;
+        }
+        if (
+          raw?.autoMaxRate === undefined ||
+          raw.autoMaxRate === 1.45 ||
+          raw.autoMaxRate === 1.7 ||
+          raw.autoMaxRate > 3.0
+        ) {
+          merged.autoMaxRate = 2.5;
+        }
+        if (
+          raw?.subtitlePauseSec === undefined ||
+          raw.subtitlePauseSec === 0.5 ||
+          raw.subtitlePauseSec === 0.1
+        ) {
+          merged.subtitlePauseSec = 0.05;
+        }
+        if (raw?.smartChainBoost === undefined) {
+          merged.smartChainBoost = true;
+        }
       }
-      if (raw?.autoMaxRate === undefined || raw.autoMaxRate === 1.45 || raw.autoMaxRate > 2.5) {
-        merged.autoMaxRate = 1.7;
+      if (raw?.smartChainRate === undefined) {
+        merged.smartChainRate = 3.0;
       }
-      merged.settingsVersion = 3;
+      merged.settingsVersion = 7;
     }
-    if ((raw?.settingsVersion || 1) < 4) {
-      merged.settingsVersion = 4;
-    }
-    merged.autoMinRate = Math.max(0.85, Math.min(1.25, Number(merged.autoMinRate) || 1.0));
-    merged.autoMaxRate = Math.max(1.1, Math.min(2.5, Number(merged.autoMaxRate) || 1.7));
+    merged.autoMinRate = Math.max(0.85, Math.min(3.0, Number(merged.autoMinRate) || 1.0));
+    merged.autoMaxRate = Math.max(1.1, Math.min(3.0, Number(merged.autoMaxRate) || 2.5));
     if (merged.autoMinRate > merged.autoMaxRate) {
-      merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
+      merged.autoMaxRate = Math.min(3.0, Math.max(1.1, merged.autoMinRate));
     }
-    merged.manualRate = Math.max(0.75, Math.min(2.5, Number(merged.manualRate) || 1.1));
+    merged.manualRate = Math.max(0.75, Math.min(3.0, Number(merged.manualRate) || 1.1));
     merged.subtitlePauseSec =
-      Math.round(Math.max(0.1, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.5) || 0.5)) * 10) / 10;
+      Math.round(Math.max(0.05, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.05) || 0.05)) * 100) / 100;
+    merged.smartChainBoost = merged.smartChainBoost !== false;
+    merged.smartChainRate = Number(merged.smartChainRate) === 2.5 ? 2.5 : 3.0;
     merged.overlayBgOpacity = Math.max(0, Math.min(1, Number(merged.overlayBgOpacity ?? 0.78)));
     merged.overlayTextOpacity = Math.max(0.3, Math.min(1, Number(merged.overlayTextOpacity ?? 1.0)));
     if (!["sm", "md", "lg"].includes(merged.overlayFontSize)) {
@@ -183,7 +213,15 @@
     els.manualRateValue.textContent = `${Number(currentSettings.manualRate).toFixed(2)}x`;
 
     els.subtitlePauseRange.value = String(currentSettings.subtitlePauseSec);
-    els.subtitlePauseValue.textContent = `${Number(currentSettings.subtitlePauseSec).toFixed(1)}s`;
+    els.subtitlePauseValue.textContent = `${Number(currentSettings.subtitlePauseSec).toFixed(2)}s`;
+    pausePresetBtns.forEach((btn) => {
+      const val = Number.parseFloat(btn.getAttribute("data-pause-sec") || "-1");
+      btn.classList.toggle("active", Math.abs(val - currentSettings.subtitlePauseSec) < 0.005);
+    });
+    els.smartChainToggle.checked = Boolean(currentSettings.smartChainBoost);
+    els.smartChainRateField.classList.toggle("disabled", !currentSettings.smartChainBoost);
+    els.smartRate25Btn.classList.toggle("active", currentSettings.smartChainRate === 2.5);
+    els.smartRate30Btn.classList.toggle("active", currentSettings.smartChainRate !== 2.5);
 
     const volPct = Math.round(currentSettings.ttsVolume * 100);
     els.ttsVolumeRange.value = String(volPct);
@@ -264,6 +302,49 @@
     els.voiceSelect.value = hasPrev ? previousValue : "";
   }
 
+  function renderSourceTrackOptions(tracks, selectedKey, activeName) {
+    if (!els.sourceTrackSelect) return;
+    const safeTracks = Array.isArray(tracks) ? tracks : [];
+    const safeSelected = selectedKey || "auto";
+    const safeActiveName = activeName || "";
+    const keysSig = safeTracks.map((t) => `${t.key}:${t.name}`).join("|");
+    const fullSig = `${currentSettings.uiLang}::${Boolean(activeYouTubeTabId)}::${safeSelected}::${safeActiveName}::${keysSig}`;
+
+    if (fullSig === lastTrackListSignature) {
+      return;
+    }
+    if (document.activeElement === els.sourceTrackSelect && keysSig === lastTrackKeysSignature) {
+      return;
+    }
+
+    lastTrackListSignature = fullSig;
+    lastTrackKeysSignature = keysSig;
+
+    els.sourceTrackSelect.innerHTML = "";
+
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "auto";
+    autoOpt.textContent =
+      safeActiveName && safeSelected === "auto"
+        ? `${tr("sourceTrackAuto")} · ${safeActiveName}`
+        : tr("sourceTrackAuto");
+    els.sourceTrackSelect.appendChild(autoOpt);
+
+    for (const t of safeTracks) {
+      const opt = document.createElement("option");
+      opt.value = t.key;
+      const baseName = t.name || t.languageCode || t.key;
+      const isAsr = t.kind === "asr" && !/(auto|generad|自動|자동|自动|авто)/i.test(baseName);
+      const langSuffix = t.languageCode ? ` [${t.languageCode}]` : "";
+      opt.textContent = `${baseName}${isAsr ? " (auto)" : ""}${langSuffix}`;
+      els.sourceTrackSelect.appendChild(opt);
+    }
+
+    const validSelected = safeTracks.some((t) => t.key === safeSelected) ? safeSelected : "auto";
+    els.sourceTrackSelect.value = validSelected;
+    els.sourceTrackSelect.disabled = !activeYouTubeTabId || safeTracks.length === 0;
+  }
+
   async function queryActiveTabStatus() {
     els.statusDot.className = "status-dot";
     try {
@@ -272,6 +353,8 @@
         currentWindow: true
       });
       if (!tab || !tab.id || !tab.url || !tab.url.includes("youtube.com")) {
+        activeYouTubeTabId = null;
+        renderSourceTrackOptions([], "auto", "");
         els.statusText.textContent = tr("statusOpenYouTube");
         return;
       }
@@ -287,10 +370,19 @@
       });
 
       if (!res || !res.ok) {
+        activeYouTubeTabId = null;
+        renderSourceTrackOptions([], "auto", "");
         els.statusText.textContent = tr("statusReloadTab");
         els.statusDot.classList.add("warn");
         return;
       }
+
+      activeYouTubeTabId = tab.id;
+      renderSourceTrackOptions(
+        res.availableTracks || [],
+        res.selectedTrackKey || "auto",
+        res.activeTrackName || ""
+      );
 
       if (!res.videoId) {
         els.statusText.textContent = tr("statusOpenVideo");
@@ -405,10 +497,29 @@
     els.uiLangSelect.addEventListener("change", async () => {
       const uiLang = els.uiLangSelect.value;
       currentSettings.uiLang = uiLang;
+      lastTrackListSignature = "";
       applyUiTranslations();
+      renderSourceTrackOptions([], "auto", "");
       populateVoices();
       queryActiveTabStatus();
       await savePatch({ uiLang });
+    });
+
+    els.sourceTrackSelect.addEventListener("change", async () => {
+      if (!activeYouTubeTabId) return;
+      const trackKey = els.sourceTrackSelect.value || "auto";
+      lastTrackListSignature = "";
+      await new Promise((resolve) => {
+        chrome.tabs.sendMessage(
+          activeYouTubeTabId,
+          { type: "SET_SOURCE_TRACK", trackKey },
+          () => {
+            void chrome.runtime.lastError;
+            resolve();
+          }
+        );
+      });
+      setTimeout(queryActiveTabStatus, 180);
     });
 
     els.targetLangSelect.addEventListener("change", async () => {
@@ -440,7 +551,7 @@
       let minVal = Number.parseFloat(els.autoMinRange.value);
       let maxVal = currentSettings.autoMaxRate;
       if (minVal > maxVal) {
-        maxVal = Math.min(2.5, Math.max(1.1, minVal));
+        maxVal = Math.min(3.0, Math.max(1.1, minVal));
         els.autoMaxRange.value = String(maxVal);
         els.autoMaxValue.textContent = `${maxVal.toFixed(2)}x`;
       }
@@ -452,7 +563,7 @@
       let maxVal = Number.parseFloat(els.autoMaxRange.value);
       let minVal = currentSettings.autoMinRate;
       if (maxVal < minVal) {
-        minVal = Math.max(0.85, Math.min(1.25, maxVal));
+        minVal = Math.max(0.85, Math.min(3.0, maxVal));
         els.autoMinRange.value = String(minVal);
         els.autoMinValue.textContent = `${minVal.toFixed(2)}x`;
       }
@@ -466,12 +577,43 @@
       savePatch({ manualRate });
     });
 
+    const applySubtitlePauseSec = (sec) => {
+      const clamped = Math.round(Math.max(0.05, Math.min(2.0, sec)) * 100) / 100;
+      currentSettings.subtitlePauseSec = clamped;
+      els.subtitlePauseRange.value = String(clamped);
+      els.subtitlePauseValue.textContent = `${clamped.toFixed(2)}s`;
+      pausePresetBtns.forEach((btn) => {
+        const val = Number.parseFloat(btn.getAttribute("data-pause-sec") || "-1");
+        btn.classList.toggle("active", Math.abs(val - clamped) < 0.005);
+      });
+      savePatch({ subtitlePauseSec: clamped });
+    };
+
     els.subtitlePauseRange.addEventListener("input", () => {
-      const subtitlePauseSec =
-        Math.round(Number.parseFloat(els.subtitlePauseRange.value) * 10) / 10;
-      els.subtitlePauseValue.textContent = `${subtitlePauseSec.toFixed(1)}s`;
-      savePatch({ subtitlePauseSec });
+      applySubtitlePauseSec(Number.parseFloat(els.subtitlePauseRange.value));
     });
+
+    pausePresetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = Number.parseFloat(btn.getAttribute("data-pause-sec") || "0.05");
+        applySubtitlePauseSec(val);
+      });
+    });
+
+    els.smartChainToggle.addEventListener("change", () => {
+      const smartChainBoost = els.smartChainToggle.checked;
+      els.smartChainRateField.classList.toggle("disabled", !smartChainBoost);
+      savePatch({ smartChainBoost });
+    });
+
+    const setSmartChainRate = (smartChainRate) => {
+      currentSettings.smartChainRate = smartChainRate;
+      renderSettingsToUI();
+      savePatch({ smartChainRate });
+    };
+
+    els.smartRate25Btn.addEventListener("click", () => setSmartChainRate(2.5));
+    els.smartRate30Btn.addEventListener("click", () => setSmartChainRate(3.0));
 
     els.ttsVolumeRange.addEventListener("input", () => {
       const pct = Number.parseInt(els.ttsVolumeRange.value, 10);
@@ -552,6 +694,7 @@
 
     applyUiTranslations();
     renderSettingsToUI();
+    renderSourceTrackOptions([], "auto", "");
     populateVoices();
     bindEvents();
     queryActiveTabStatus();
