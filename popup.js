@@ -2,7 +2,7 @@
   const I18n = window.YTTtsI18n;
 
   const DEFAULT_SETTINGS = {
-    settingsVersion: 3,
+    settingsVersion: 4,
     enabled: false,
     uiLang: "auto",
     targetLang: "es",
@@ -11,6 +11,7 @@
     manualRate: 1.1,
     autoMinRate: 1.0,
     autoMaxRate: 1.7,
+    subtitlePauseSec: 0.5,
     ttsVolume: 1.0,
     duckVideo: true,
     duckLevel: 0.18,
@@ -42,6 +43,8 @@
     autoMaxValue: document.getElementById("autoMaxValue"),
     manualRateRange: document.getElementById("manualRateRange"),
     manualRateValue: document.getElementById("manualRateValue"),
+    subtitlePauseRange: document.getElementById("subtitlePauseRange"),
+    subtitlePauseValue: document.getElementById("subtitlePauseValue"),
     ttsVolumeRange: document.getElementById("ttsVolumeRange"),
     ttsVolumeValue: document.getElementById("ttsVolumeValue"),
     duckVideoToggle: document.getElementById("duckVideoToggle"),
@@ -82,17 +85,22 @@
       if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
         merged.autoMinRate = 1.0;
       }
-      if (raw?.autoMaxRate === undefined || raw.autoMaxRate === 1.45 || raw.autoMaxRate > 1.8) {
+      if (raw?.autoMaxRate === undefined || raw.autoMaxRate === 1.45 || raw.autoMaxRate > 2.5) {
         merged.autoMaxRate = 1.7;
       }
       merged.settingsVersion = 3;
     }
+    if ((raw?.settingsVersion || 1) < 4) {
+      merged.settingsVersion = 4;
+    }
     merged.autoMinRate = Math.max(0.85, Math.min(1.25, Number(merged.autoMinRate) || 1.0));
-    merged.autoMaxRate = Math.max(1.1, Math.min(1.8, Number(merged.autoMaxRate) || 1.7));
+    merged.autoMaxRate = Math.max(1.1, Math.min(2.5, Number(merged.autoMaxRate) || 1.7));
     if (merged.autoMinRate > merged.autoMaxRate) {
       merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
     }
-    merged.manualRate = Math.max(0.75, Math.min(1.8, Number(merged.manualRate) || 1.1));
+    merged.manualRate = Math.max(0.75, Math.min(2.5, Number(merged.manualRate) || 1.1));
+    merged.subtitlePauseSec =
+      Math.round(Math.max(0.1, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.5) || 0.5)) * 10) / 10;
     merged.overlayBgOpacity = Math.max(0, Math.min(1, Number(merged.overlayBgOpacity ?? 0.78)));
     merged.overlayTextOpacity = Math.max(0.3, Math.min(1, Number(merged.overlayTextOpacity ?? 1.0)));
     if (!["sm", "md", "lg"].includes(merged.overlayFontSize)) {
@@ -173,6 +181,9 @@
 
     els.manualRateRange.value = String(currentSettings.manualRate);
     els.manualRateValue.textContent = `${Number(currentSettings.manualRate).toFixed(2)}x`;
+
+    els.subtitlePauseRange.value = String(currentSettings.subtitlePauseSec);
+    els.subtitlePauseValue.textContent = `${Number(currentSettings.subtitlePauseSec).toFixed(1)}s`;
 
     const volPct = Math.round(currentSettings.ttsVolume * 100);
     els.ttsVolumeRange.value = String(volPct);
@@ -429,7 +440,7 @@
       let minVal = Number.parseFloat(els.autoMinRange.value);
       let maxVal = currentSettings.autoMaxRate;
       if (minVal > maxVal) {
-        maxVal = Math.min(1.8, Math.max(1.1, minVal));
+        maxVal = Math.min(2.5, Math.max(1.1, minVal));
         els.autoMaxRange.value = String(maxVal);
         els.autoMaxValue.textContent = `${maxVal.toFixed(2)}x`;
       }
@@ -453,6 +464,13 @@
       const manualRate = Number.parseFloat(els.manualRateRange.value);
       els.manualRateValue.textContent = `${manualRate.toFixed(2)}x`;
       savePatch({ manualRate });
+    });
+
+    els.subtitlePauseRange.addEventListener("input", () => {
+      const subtitlePauseSec =
+        Math.round(Number.parseFloat(els.subtitlePauseRange.value) * 10) / 10;
+      els.subtitlePauseValue.textContent = `${subtitlePauseSec.toFixed(1)}s`;
+      savePatch({ subtitlePauseSec });
     });
 
     els.ttsVolumeRange.addEventListener("input", () => {

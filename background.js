@@ -1,5 +1,5 @@
 const DEFAULT_SETTINGS = {
-  settingsVersion: 3,
+  settingsVersion: 4,
   enabled: false,
   uiLang: "auto",
   targetLang: "es",
@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS = {
   manualRate: 1.1,
   autoMinRate: 1.0,
   autoMaxRate: 1.7,
+  subtitlePauseSec: 0.5,
   ttsVolume: 1.0,
   duckVideo: true,
   duckLevel: 0.18,
@@ -208,15 +209,24 @@ chrome.runtime.onInstalled.addListener(async () => {
       if (existing.autoMinRate !== undefined && existing.autoMinRate < 0.95) {
         merged.autoMinRate = 1.0;
       }
-      if (existing.autoMaxRate === undefined || existing.autoMaxRate === 1.45 || existing.autoMaxRate > 1.8) {
+      if (existing.autoMaxRate === undefined || existing.autoMaxRate === 1.45 || existing.autoMaxRate > 2.5) {
         merged.autoMaxRate = 1.7;
       }
       merged.autoMinRate = Math.max(0.85, Math.min(1.25, merged.autoMinRate));
-      merged.autoMaxRate = Math.max(1.1, Math.min(1.8, merged.autoMaxRate));
+      merged.autoMaxRate = Math.max(1.1, Math.min(2.5, merged.autoMaxRate));
       if (merged.autoMinRate > merged.autoMaxRate) {
         merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
       }
       merged.settingsVersion = 3;
+    }
+
+    if ((existing.settingsVersion || 1) < 4) {
+      merged.subtitlePauseSec = Math.round(
+        Math.max(0.1, Math.min(2.0, Number(merged.subtitlePauseSec ?? 0.5) || 0.5)) * 10
+      ) / 10;
+      merged.autoMaxRate = Math.max(1.1, Math.min(2.5, Number(merged.autoMaxRate) || 1.7));
+      merged.manualRate = Math.max(0.75, Math.min(2.5, Number(merged.manualRate) || 1.1));
+      merged.settingsVersion = 4;
     }
 
     await chrome.storage.sync.set(merged);

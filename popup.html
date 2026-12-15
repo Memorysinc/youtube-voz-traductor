@@ -86,7 +86,7 @@
             <label for="autoMaxRange" data-i18n="autoMaxLabel">Límite máximo (entendible)</label>
             <span class="range-value" id="autoMaxValue">1.70x</span>
           </div>
-          <input type="range" id="autoMaxRange" min="1.10" max="1.80" step="0.05" />
+          <input type="range" id="autoMaxRange" min="1.10" max="2.50" step="0.05" />
         </div>
       </div>
 
@@ -96,8 +96,18 @@
             <label for="manualRateRange" data-i18n="manualRateLabel">Velocidad fija</label>
             <span class="range-value" id="manualRateValue">1.10x</span>
           </div>
-          <input type="range" id="manualRateRange" min="0.75" max="1.80" step="0.05" />
+          <input type="range" id="manualRateRange" min="0.75" max="2.50" step="0.05" />
         </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="range-field">
+        <div class="range-header">
+          <label for="subtitlePauseRange" data-i18n="subtitlePauseLabel">Pausa entre subtítulos</label>
+          <span class="range-value" id="subtitlePauseValue">0.5s</span>
+        </div>
+        <input type="range" id="subtitlePauseRange" min="0.1" max="2.0" step="0.1" />
       </div>
     </section>
 

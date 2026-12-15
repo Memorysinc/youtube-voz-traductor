@@ -16,7 +16,7 @@ Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteli
 <br />
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
-![Version](https://img.shields.io/badge/Versi%C3%B3n-1.1.1-FF4E5B?style=for-the-badge)
+![Version](https://img.shields.io/badge/Versi%C3%B3n-1.1.2-FF4E5B?style=for-the-badge)
 ![Target Languages](https://img.shields.io/badge/36%20Idiomas-Doblaje%20y%20Traducci%C3%B3n-A855F7?style=for-the-badge)
 ![UI Languages](https://img.shields.io/badge/10%20Idiomas-Interfaz%20%2B%20Auto-38BDF8?style=for-the-badge)
 ![No API Key](https://img.shields.io/badge/Sin%20API%20Keys-100%25%20Gratis-22C55E?style=for-the-badge)
@@ -24,8 +24,8 @@ Traduce los subtítulos al instante y los lee en voz alta con **velocidad inteli
 
 <br />
 
-<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.1.zip">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20ZIP%20Listo%20para%20Chrome-v1.1.1-FF2E4D?style=for-the-badge" alt="Descargar ZIP v1.1.1" />
+<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.2.zip">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20ZIP%20Listo%20para%20Chrome-v1.1.2-FF2E4D?style=for-the-badge" alt="Descargar ZIP v1.1.2" />
 </a>
 
 </div>
@@ -59,7 +59,7 @@ Ajusta el fondo de `0%` a `100%` (con accesos rápidos **`0%`**, **`35%`**, **`7
 
 ## Instalación rápida desde ZIP (sin programar, en 30 segundos)
 
-1. Haz clic en el botón **[Descargar ZIP Listo para Chrome (v1.1.1)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.1.zip)** (o entra a **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
+1. Haz clic en el botón **[Descargar ZIP Listo para Chrome (v1.1.2)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.2.zip)** (o entra a **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
 2. **Descomprime** el archivo `.zip` (clic derecho → *Extraer todo...*).
 3. Abre Google Chrome y entra en **`chrome://extensions`**.
 4. Activa el interruptor **Modo de desarrollador** (esquina superior derecha).
@@ -71,7 +71,9 @@ Ajusta el fondo de `0%` a `100%` (con accesos rápidos **`0%`**, **`35%`**, **`7
 ## ¿Qué hace que sea diferente?
 
 - **Velocidad automática con límites humanos (`1.00x` – `1.70x` por defecto)**  
-  Se acabaron las extensiones que leen como ardilla cuando un subtítulo pasa rápido o en cámara lenta cuando una frase se queda 8 segundos en pantalla. Configura tus propios topes mínimo (`0.85x–1.25x`) y máximo (`1.10x–1.80x`) o cambia a **Velocidad Manual** (`0.75x–1.80x`) con un clic.
+  Se acabaron las extensiones que leen como ardilla cuando un subtítulo pasa rápido o en cámara lenta cuando una frase se queda 8 segundos en pantalla. Configura tus propios topes mínimo (`0.85x–1.25x`) y máximo (`1.10x–2.50x`) o cambia a **Velocidad Manual** (`0.75x–2.50x`) con un clic.
+- **Pausa configurable entre subtítulos (`0.1s` – `2.0s`, por defecto `0.5s`)**  
+  Recorta los silencios muertos del sintetizador de voz para evitar que las pausas entre subtítulos cortos encadenados se acumulen, y ajusta el respiro entre frases a tu gusto.
 - **Cola secuencial sin cortes a mitad de frase**  
   Si un subtítulo largo sigue leyéndose cuando aparece el siguiente, termina la frase actual completa antes de pasar a la siguiente, manteniendo sincronización fluida sin cortar oraciones por la mitad.
 - **36 idiomas de destino + 10 idiomas de interfaz (`+ Auto`)**  
@@ -120,7 +122,7 @@ flowchart LR
 
 ```text
 youtube-voz-traductor/
-├── manifest.json              # Configuración Chrome Manifest V3 (v1.1.1)
+├── manifest.json              # Configuración Chrome Manifest V3 (v1.1.2)
 ├── background.js              # Service worker: traducción por lotes, caché LRU y migración
 ├── page-bridge.js             # Puente en mundo MAIN para pistas e intercepción timedtext
 ├── content.js                 # Motor de sincronización, TTS, atenuación de audio y UI en video
