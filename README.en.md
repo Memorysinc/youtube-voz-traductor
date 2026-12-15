@@ -16,7 +16,7 @@ Translates subtitles on the fly and reads them aloud with **smart synced reading
 <br />
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
-![Version](https://img.shields.io/badge/Version-1.1.0-FF4E5B?style=for-the-badge)
+![Version](https://img.shields.io/badge/Version-1.1.1-FF4E5B?style=for-the-badge)
 ![Target Languages](https://img.shields.io/badge/36%20Languages-Dubbing%20%26%20Translation-A855F7?style=for-the-badge)
 ![UI Languages](https://img.shields.io/badge/10%20Languages-Interface%20%2B%20Auto-38BDF8?style=for-the-badge)
 ![No API Key](https://img.shields.io/badge/No%20API%20Keys-100%25%20Free-22C55E?style=for-the-badge)
@@ -24,8 +24,8 @@ Translates subtitles on the fly and reads them aloud with **smart synced reading
 
 <br />
 
-<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.0.zip">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Ready%20Chrome%20ZIP-v1.1.0-FF2E4D?style=for-the-badge" alt="Download ZIP v1.1.0" />
+<a href="https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.1.zip">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Ready%20Chrome%20ZIP-v1.1.1-FF2E4D?style=for-the-badge" alt="Download ZIP v1.1.1" />
 </a>
 
 </div>
@@ -59,7 +59,7 @@ Adjust background opacity from `0%` to `100%` (with quick **`0%`**, **`35%`**, *
 
 ## Quick ZIP Installation (Chrome Developer Mode, 30 seconds)
 
-1. Click **[Download Ready Chrome ZIP (v1.1.0)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.0.zip)** (or visit **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
+1. Click **[Download Ready Chrome ZIP (v1.1.1)](https://github.com/Memorysinc/youtube-voz-traductor/releases/latest/download/youtube-voz-traductor-v1.1.1.zip)** (or visit **[Releases](https://github.com/Memorysinc/youtube-voz-traductor/releases)**).
 2. **Unzip** the downloaded `.zip` archive (right-click → *Extract All...*).
 3. Open Google Chrome and go to **`chrome://extensions`**.
 4. Turn on **Developer mode** (top-right toggle).
@@ -70,8 +70,10 @@ Adjust background opacity from `0%` to `100%` (with quick **`0%`**, **`35%`**, *
 
 ## Why It Stands Out
 
-- **Natural Speed Bounds (`1.00x` – `1.45x` default)**  
+- **Natural Speed Bounds (`1.00x` – `1.70x` default)**  
   No more extensions turning into chipmunk speed during rapid dialogue or dragging in slow motion when a caption stays on screen for 8 seconds. Set your own minimum (`0.85x–1.25x`) and maximum (`1.10x–1.80x`) limits, or switch to **Manual Speed** (`0.75x–1.80x`).
+- **Sequential Queue Without Mid-Sentence Cuts**  
+  When a long subtitle is still being read aloud as the next caption arrives, it finishes the entire sentence before advancing instead of cutting off halfway through.
 - **36 Output Languages + 10 Interface Languages (`+ Auto`)**  
   Auto-detects the video's spoken language and translates into English, Español, Português, Français, Deutsch, Italiano, 日本語, 한국어, 中文, Русский, العربية, हिन्दी, and 24 more. Switch the extension interface language on the fly via the **`🌐`** header pill.
 - **Bilingual & Customizable On-Screen Subtitles**  
@@ -118,7 +120,7 @@ flowchart LR
 
 ```text
 youtube-voz-traductor/
-├── manifest.json              # Chrome Manifest V3 config (v1.1.0)
+├── manifest.json              # Chrome Manifest V3 config (v1.1.1)
 ├── background.js              # Service worker: batch translation, LRU cache & migration
 ├── page-bridge.js             # MAIN-world bridge for caption tracks & timedtext capture
 ├── content.js                 # Sync engine, SpeechSynthesis, audio ducking & overlay UI

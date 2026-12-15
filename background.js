@@ -1,5 +1,5 @@
 const DEFAULT_SETTINGS = {
-  settingsVersion: 2,
+  settingsVersion: 3,
   enabled: false,
   uiLang: "auto",
   targetLang: "es",
@@ -7,7 +7,7 @@ const DEFAULT_SETTINGS = {
   speedMode: "auto",
   manualRate: 1.1,
   autoMinRate: 1.0,
-  autoMaxRate: 1.45,
+  autoMaxRate: 1.7,
   ttsVolume: 1.0,
   duckVideo: true,
   duckLevel: 0.18,
@@ -204,19 +204,19 @@ chrome.runtime.onInstalled.addListener(async () => {
     const existing = await chrome.storage.sync.get(null);
     const merged = { ...DEFAULT_SETTINGS, ...existing };
 
-    if ((existing.settingsVersion || 1) < 2) {
+    if ((existing.settingsVersion || 1) < 3) {
       if (existing.autoMinRate !== undefined && existing.autoMinRate < 0.95) {
         merged.autoMinRate = 1.0;
       }
-      if (existing.autoMaxRate !== undefined && existing.autoMaxRate > 1.8) {
-        merged.autoMaxRate = 1.45;
+      if (existing.autoMaxRate === undefined || existing.autoMaxRate === 1.45 || existing.autoMaxRate > 1.8) {
+        merged.autoMaxRate = 1.7;
       }
       merged.autoMinRate = Math.max(0.85, Math.min(1.25, merged.autoMinRate));
       merged.autoMaxRate = Math.max(1.1, Math.min(1.8, merged.autoMaxRate));
       if (merged.autoMinRate > merged.autoMaxRate) {
         merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
       }
-      merged.settingsVersion = 2;
+      merged.settingsVersion = 3;
     }
 
     await chrome.storage.sync.set(merged);

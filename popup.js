@@ -2,7 +2,7 @@
   const I18n = window.YTTtsI18n;
 
   const DEFAULT_SETTINGS = {
-    settingsVersion: 2,
+    settingsVersion: 3,
     enabled: false,
     uiLang: "auto",
     targetLang: "es",
@@ -10,7 +10,7 @@
     speedMode: "auto",
     manualRate: 1.1,
     autoMinRate: 1.0,
-    autoMaxRate: 1.45,
+    autoMaxRate: 1.7,
     ttsVolume: 1.0,
     duckVideo: true,
     duckLevel: 0.18,
@@ -78,17 +78,17 @@
 
   function normalizeSettings(raw) {
     const merged = { ...DEFAULT_SETTINGS, ...(raw || {}) };
-    if ((raw?.settingsVersion || 1) < 2) {
+    if ((raw?.settingsVersion || 1) < 3) {
       if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
         merged.autoMinRate = 1.0;
       }
-      if (raw?.autoMaxRate !== undefined && raw.autoMaxRate > 1.8) {
-        merged.autoMaxRate = 1.45;
+      if (raw?.autoMaxRate === undefined || raw.autoMaxRate === 1.45 || raw.autoMaxRate > 1.8) {
+        merged.autoMaxRate = 1.7;
       }
-      merged.settingsVersion = 2;
+      merged.settingsVersion = 3;
     }
     merged.autoMinRate = Math.max(0.85, Math.min(1.25, Number(merged.autoMinRate) || 1.0));
-    merged.autoMaxRate = Math.max(1.1, Math.min(1.8, Number(merged.autoMaxRate) || 1.45));
+    merged.autoMaxRate = Math.max(1.1, Math.min(1.8, Number(merged.autoMaxRate) || 1.7));
     if (merged.autoMinRate > merged.autoMaxRate) {
       merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
     }

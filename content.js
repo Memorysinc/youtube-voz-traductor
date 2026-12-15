@@ -10,7 +10,7 @@
   }
 
   const DEFAULT_SETTINGS = {
-    settingsVersion: 2,
+    settingsVersion: 3,
     enabled: false,
     uiLang: "auto",
     targetLang: "es",
@@ -18,7 +18,7 @@
     speedMode: "auto",
     manualRate: 1.1,
     autoMinRate: 1.0,
-    autoMaxRate: 1.45,
+    autoMaxRate: 1.7,
     ttsVolume: 1.0,
     duckVideo: true,
     duckLevel: 0.18,
@@ -41,17 +41,17 @@
 
   function normalizeSettings(raw) {
     const merged = { ...DEFAULT_SETTINGS, ...(raw || {}) };
-    if ((raw?.settingsVersion || 1) < 2) {
+    if ((raw?.settingsVersion || 1) < 3) {
       if (raw?.autoMinRate !== undefined && raw.autoMinRate < 0.95) {
         merged.autoMinRate = 1.0;
       }
-      if (raw?.autoMaxRate !== undefined && raw.autoMaxRate > 1.8) {
-        merged.autoMaxRate = 1.45;
+      if (raw?.autoMaxRate === undefined || raw.autoMaxRate === 1.45 || raw.autoMaxRate > 1.8) {
+        merged.autoMaxRate = 1.7;
       }
-      merged.settingsVersion = 2;
+      merged.settingsVersion = 3;
     }
     merged.autoMinRate = Math.max(0.85, Math.min(1.25, Number(merged.autoMinRate) || 1.0));
-    merged.autoMaxRate = Math.max(1.1, Math.min(1.8, Number(merged.autoMaxRate) || 1.45));
+    merged.autoMaxRate = Math.max(1.1, Math.min(1.8, Number(merged.autoMaxRate) || 1.7));
     if (merged.autoMinRate > merged.autoMaxRate) {
       merged.autoMinRate = Math.min(1.0, merged.autoMaxRate);
     }
@@ -205,6 +205,8 @@
       this.needsUserUnlock = false;
       this.watchdogTimer = null;
       this.spokenCount = 0;
+      this.completedCount = 0;
+      this.interruptedCount = 0;
       this.lastSpokenText = "";
       this.lastVoiceName = "";
       this.lastError = "";
@@ -336,8 +338,11 @@
             this.activeUtterance = null;
           }
           if (result.completed && !result.interrupted) {
+            this.completedCount++;
             const elapsedSec = (performance.now() - startTimeMs) / 1000;
             this.adaptiveController.recordSample(totalChars, elapsedSec, getEffectiveRate());
+          } else if (result.interrupted) {
+            this.interruptedCount++;
           }
           if (onEnd) onEnd(result);
           resolve(result);
@@ -384,7 +389,7 @@
             utter.voice = activeVoice;
           }
 
-          const expectedSec = Math.max(1.0, chunkText.length / (12 * effectiveRate));
+          const expectedSec = Math.max(1.2, chunkText.length / (9 * effectiveRate));
           if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
           this.watchdogTimer = setTimeout(() => {
             if (this.currentGeneration !== gen) return;
@@ -396,7 +401,7 @@
             }
             this.lastError = "timeout";
             finish({ completed: false, interrupted: true, timedOut: true });
-          }, expectedSec * 1000 + 4500);
+          }, expectedSec * 1000 + 6000);
 
           utter.onstart = () => {
             if (this.currentGeneration !== gen) return;
@@ -576,7 +581,10 @@
   let needsTranslation = false;
   let sourceLang = "";
   let lastSpokenCueIndex = -1;
+  let lastQueuedCueIndex = -1;
   let activeCueIndex = -1;
+  let timedQueue = [];
+  let timedQueueProcessing = false;
   let currentRateDisplay = 1.0;
   let translatingIndices = new Set();
   let syncIntervalId = null;
@@ -648,7 +656,11 @@
           e.stopPropagation();
           speechEngine.unlock();
           overlayUnlockBtn.style.display = "none";
-          lastSpokenCueIndex = -1;
+          if (timedQueue.length === 0) {
+            lastQueuedCueIndex = -1;
+            lastSpokenCueIndex = -1;
+          }
+          processTimedQueue();
         });
 
         metaRow.appendChild(overlayBadgeEl);
@@ -827,6 +839,8 @@
   function onEnabledStateChanged() {
     updateButtonVisualState();
     if (!settings.enabled) {
+      timedQueue = [];
+      lastQueuedCueIndex = -1;
       speechEngine.cancel();
       duckingManager.restoreImmediate();
       domQueue = [];
@@ -842,6 +856,8 @@
       } else if (captionMode === "dom") {
         startDomFallback();
       }
+      timedQueue = [];
+      lastQueuedCueIndex = -1;
       lastSpokenCueIndex = -1;
       startSyncLoop();
     }
@@ -885,6 +901,8 @@
     needsTranslation = Boolean(requiresTranslation);
     captionMode = cues.length > 0 ? "timed" : "none";
     noCaptionsDetected = false;
+    timedQueue = [];
+    lastQueuedCueIndex = -1;
     lastSpokenCueIndex = -1;
     activeCueIndex = -1;
     translatingIndices.clear();
@@ -1353,8 +1371,8 @@
     return cue.text;
   }
 
-  // --- Timed Sync Loop ---
-  async function syncTick() {
+  // --- Timed Sync Loop (Non-interrupting Sequential Queue) ---
+  function syncTick() {
     if (!settings.enabled || !attachedVideo) return;
     if (attachedVideo.paused || attachedVideo.ended) return;
     if (captionMode !== "timed" || cues.length === 0) return;
@@ -1363,86 +1381,126 @@
     const currentTime = attachedVideo.currentTime;
     const idx = findCueIndexAtTime(currentTime);
     if (idx === -1) {
-      if (!speechEngine.speaking) {
+      if (!speechEngine.speaking && !timedQueueProcessing && timedQueue.length === 0) {
         hideOverlay();
       }
       return;
     }
 
-    if (idx === lastSpokenCueIndex) {
-      return;
-    }
-
-    const cue = cues[idx];
-    // If another cue is still speaking and the new cue is >0.35s past its start, interrupt to stay synced
-    if (speechEngine.speaking) {
-      if (currentTime - cue.start < 0.35) {
-        return;
-      }
-      speechEngine.cancel();
-    }
-
-    lastSpokenCueIndex = idx;
-    activeCueIndex = idx;
-
-    // Trigger lookahead batch
-    pretranslateFromIndex(idx + 1);
-
-    const textToSpeak = await ensureCueTranslated(idx);
-    if (
-      activeCueIndex !== idx ||
-      !settings.enabled ||
-      !attachedVideo ||
-      attachedVideo.paused ||
-      captionMode !== "timed"
-    ) {
-      return;
-    }
-
-    // If video moved significantly past this cue while waiting for translation, skip
-    if (attachedVideo.currentTime > cue.end + 0.3) {
-      return;
-    }
-
-    const nextCue = cues[idx + 1];
-    const rate =
-      settings.speedMode === "auto"
-        ? adaptiveSpeed.computeTimedRate({
-            text: textToSpeak,
-            cueStart: cue.start,
-            cueEnd: cue.end,
-            nextCueStart: nextCue ? nextCue.start : null,
-            currentTime: attachedVideo.currentTime,
-            playbackRate: attachedVideo.playbackRate || 1.0,
-            minRate: settings.autoMinRate,
-            maxRate: settings.autoMaxRate
-          })
-        : settings.manualRate;
-
-    currentRateDisplay = rate;
-    updateOverlay(textToSpeak, rate, cue.text);
-
-    const speakRes = await speechEngine.speak(textToSpeak, {
-      rate,
-      volume: settings.ttsVolume,
-      pitch: settings.pitch,
-      targetLang: settings.targetLang,
-      voiceURI: settings.voiceURI,
-      onStart: () => {
-        duckingManager.duck(settings.duckLevel);
-      },
-      onEnd: () => {
-        if (activeCueIndex === idx) {
-          duckingManager.scheduleRestore(650);
+    if (lastQueuedCueIndex === -1) {
+      timedQueue.push(idx);
+      lastQueuedCueIndex = idx;
+    } else if (idx > lastQueuedCueIndex) {
+      if (idx - lastQueuedCueIndex > 3) {
+        timedQueue = [idx];
+      } else {
+        for (let q = lastQueuedCueIndex + 1; q <= idx; q++) {
+          timedQueue.push(q);
         }
-      },
-      onUnlockNeeded: () => {
-        updateOverlay(textToSpeak, rate, cue.text);
       }
-    });
+      lastQueuedCueIndex = idx;
+      while (timedQueue.length > 3) {
+        timedQueue.shift();
+      }
+    } else {
+      return;
+    }
 
-    if (speakRes?.error === "not-allowed" && activeCueIndex === idx) {
-      lastSpokenCueIndex = -1;
+    pretranslateFromIndex(idx + 1);
+    processTimedQueue();
+  }
+
+  async function processTimedQueue() {
+    if (timedQueueProcessing) return;
+    timedQueueProcessing = true;
+
+    try {
+      while (
+        timedQueue.length > 0 &&
+        settings.enabled &&
+        captionMode === "timed" &&
+        attachedVideo &&
+        !attachedVideo.paused &&
+        !attachedVideo.ended &&
+        !speechEngine.needsUserUnlock
+      ) {
+        const idx = timedQueue.shift();
+        const cue = cues[idx];
+        if (!cue) continue;
+
+        // Drop only genuinely stale unspoken cues when a newer cue is already waiting
+        if (timedQueue.length > 0 && attachedVideo.currentTime > cue.end + 5.5) {
+          continue;
+        }
+
+        activeCueIndex = idx;
+        lastSpokenCueIndex = idx;
+        const vidAtStart = currentVideoId;
+
+        pretranslateFromIndex(idx + 1);
+
+        const textToSpeak = await ensureCueTranslated(idx);
+        if (
+          vidAtStart !== currentVideoId ||
+          activeCueIndex !== idx ||
+          !settings.enabled ||
+          !attachedVideo ||
+          attachedVideo.paused ||
+          captionMode !== "timed"
+        ) {
+          break;
+        }
+
+        const nextCue = cues[idx + 1];
+        const rate =
+          settings.speedMode === "auto"
+            ? adaptiveSpeed.computeTimedRate({
+                text: textToSpeak,
+                cueStart: cue.start,
+                cueEnd: cue.end,
+                nextCueStart: nextCue ? nextCue.start : null,
+                currentTime: attachedVideo.currentTime,
+                playbackRate: attachedVideo.playbackRate || 1.0,
+                minRate: settings.autoMinRate,
+                maxRate: settings.autoMaxRate
+              })
+            : settings.manualRate;
+
+        currentRateDisplay = rate;
+        updateOverlay(textToSpeak, rate, cue.text);
+
+        const speakRes = await speechEngine.speak(textToSpeak, {
+          rate,
+          volume: settings.ttsVolume,
+          pitch: settings.pitch,
+          targetLang: settings.targetLang,
+          voiceURI: settings.voiceURI,
+          onStart: () => {
+            duckingManager.duck(settings.duckLevel);
+          },
+          onEnd: () => {
+            if (activeCueIndex === idx && timedQueue.length === 0) {
+              duckingManager.scheduleRestore(650);
+            }
+          },
+          onUnlockNeeded: () => {
+            updateOverlay(textToSpeak, rate, cue.text);
+          }
+        });
+
+        if (speakRes?.error === "not-allowed") {
+          timedQueue.unshift(idx);
+          break;
+        }
+        if (speakRes?.interrupted) {
+          break;
+        }
+      }
+    } finally {
+      timedQueueProcessing = false;
+      if (timedQueue.length === 0 && !speechEngine.speaking) {
+        duckingManager.scheduleRestore(650);
+      }
     }
   }
 
@@ -1489,23 +1547,32 @@
   function onVideoPlay() {
     if (!settings.enabled) return;
     startSyncLoop();
-    if (captionMode === "dom") {
+    if (captionMode === "timed") {
+      processTimedQueue();
+    } else if (captionMode === "dom") {
       startDomFallback();
     }
   }
 
   function onVideoPause() {
+    const wasActive = speechEngine.speaking || timedQueueProcessing;
+    timedQueue = [];
     speechEngine.cancel();
     duckingManager.restoreImmediate();
     domQueue = [];
+    if (wasActive && activeCueIndex >= 0) {
+      lastQueuedCueIndex = activeCueIndex - 1;
+    }
     hideOverlay();
   }
 
   function onVideoSeek() {
+    timedQueue = [];
     speechEngine.cancel();
     duckingManager.restoreImmediate();
     domQueue = [];
     domLastSeenText = "";
+    lastQueuedCueIndex = -1;
     lastSpokenCueIndex = -1;
     activeCueIndex = -1;
     adaptiveSpeed.reset();
@@ -1544,6 +1611,10 @@
       captionMode = "none";
       lastInterceptedUrl = "";
       noCaptionsDetected = false;
+      timedQueue = [];
+      lastQueuedCueIndex = -1;
+      lastSpokenCueIndex = -1;
+      activeCueIndex = -1;
       speechEngine.cancel();
       duckingManager.restoreImmediate();
       stopDomFallback();
@@ -1559,6 +1630,8 @@
       needsTranslation = false;
       lastInterceptedUrl = "";
       noCaptionsDetected = false;
+      timedQueue = [];
+      lastQueuedCueIndex = -1;
       lastSpokenCueIndex = -1;
       activeCueIndex = -1;
       translatingIndices.clear();
@@ -1632,6 +1705,8 @@
         delete c.translatedText;
       });
       translatingIndices.clear();
+      timedQueue = [];
+      lastQueuedCueIndex = -1;
       lastSpokenCueIndex = -1;
       loadCaptionsForVideo(currentVideoId);
     }
@@ -1659,6 +1734,9 @@
         speedMode: settings.speedMode,
         needsUserUnlock: speechEngine.needsUserUnlock,
         spokenCount: speechEngine.spokenCount,
+        completedCount: speechEngine.completedCount,
+        interruptedCount: speechEngine.interruptedCount,
+        timedQueueLength: timedQueue.length,
         lastSpokenText: speechEngine.lastSpokenText,
         lastVoiceName: speechEngine.lastVoiceName,
         lastError: speechEngine.lastError,
@@ -1702,7 +1780,11 @@
     () => {
       if (speechEngine.needsUserUnlock) {
         speechEngine.unlock();
-        lastSpokenCueIndex = -1;
+        if (timedQueue.length === 0) {
+          lastQueuedCueIndex = -1;
+          lastSpokenCueIndex = -1;
+        }
+        processTimedQueue();
       }
     },
     { capture: true }
